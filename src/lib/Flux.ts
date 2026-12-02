@@ -729,10 +729,13 @@ export class FluxComms<A extends SecurityHandler> {
     /**
      * The business's virtual terminals (`manageVirtualTerminals` -> `manageVirtualTerminalsWeb`,
      * change ticket #61): list, get (with history and orders), create, update, unlock,
-     * clearCardPause, endSessions, newLink, turnOff, turnOn, delete. The VIRTUAL_TERMINAL
+     * clearCardPause, endSessions, newLink, turnOff, turnOn, delete, openSession (#77: answers a
+     * one-time `openUrl` that opens the terminal already signed in) and sendPasswordEmail (#83:
+     * emails the terminal's address a link to set its password). The VIRTUAL_TERMINAL
      * permission is checked in the service, and a refusal comes back as HTTP 200 with
-     * `ok: false` and a `message` to show as written. The password is sent as base64 of its
-     * UTF-8 bytes.
+     * `ok: false` and a `message` to show as written. No request carries a password (#83): the
+     * person who uses the terminal sets it from the emailed link, and the server refuses a
+     * request that still sends one.
      *
      * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
      * until that bundle is rebuilt. Feature-detect it.
@@ -1700,6 +1703,28 @@ export class FluxComms<A extends SecurityHandler> {
             isolatedHandle,
             params
         );
+    }
+
+    /**
+     * An OPEN card form (change ticket #79): one link that many people fill in, with no
+     * customer on it — `createCardCaptureForm` with `openForm: true`. Each person types
+     * their own name, email, phone and card; the card is saved under the business's
+     * customer with that email. Locks after more than 100 declined cards until someone
+     * unlocks it in the Flux portal. A separate method so a page can tell whether the
+     * SDK bundle it runs knows open forms (`typeof f.createOpenCardForm === 'function'`).
+     */
+    public async createOpenCardForm(
+        params: Pick<import("../ajax/Requests/CreateCardCaptureFormRequest").CreateCardCaptureFormParams,
+            'name' | 'termsTextOverride' | 'redirectUrl' | 'ccEmails'> = {}
+    ): Promise<import("../ajax/Responses/CreateCardCaptureFormResponse").CreateCardCaptureFormResult> {
+        return this.createCardCaptureForm({
+            name: params.name,
+            termsTextOverride: params.termsTextOverride,
+            redirectUrl: params.redirectUrl,
+            ccEmails: params.ccEmails,
+            emailNotificationDisabled: true,
+            openForm: true
+        });
     }
 
     /**

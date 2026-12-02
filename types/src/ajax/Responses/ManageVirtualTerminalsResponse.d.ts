@@ -22,6 +22,16 @@ export interface VirtualTerminalRow {
     lastSignInAt: number | null;
     lastSignInIp: string | null;
     passwordChangedAt: number | null;
+    /**
+     * How the terminal is signed in to (change ticket #83): PASSWORD (email + password set),
+     * PASSWORD_NOT_SET (email, the password is set from the emailed link), PORTAL_ONLY (no email:
+     * opened only with `openSession`).
+     */
+    signInMode?: string;
+    passwordSet?: boolean;
+    /** When the live set-password link was emailed, and until when it works; null when none is live. */
+    passwordLinkSentAt?: number | null;
+    passwordLinkExpiresAt?: number | null;
 }
 /** One line of a terminal's history, newest first. */
 export interface VirtualTerminalAuditRow {
@@ -56,6 +66,13 @@ export interface ManageVirtualTerminalsResult {
     canCreate: boolean;
     canUpdate: boolean;
     canDelete: boolean;
+    /** This login may open the terminal signed in from the portal (action `openSession`). */
+    canOpenSession: boolean;
+    /**
+     * `openSession` only: the terminal link with a one-time code after the key
+     * (`.../terminal#<key>&h=<code>`), good for 60 seconds and one session. Open it at once; never store it.
+     */
+    openUrl: string | null;
     maxTerminals: number;
 }
 export declare class ManageVirtualTerminalsResponse extends ResponseBodyBase {

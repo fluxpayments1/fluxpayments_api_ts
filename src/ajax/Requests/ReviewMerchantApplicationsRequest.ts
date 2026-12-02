@@ -37,6 +37,9 @@ export interface ReviewMerchantApplicationsOpts {
     processingFeeEnabled?: boolean;
     /** Interchange-plus merchant: every platform fee figure is hidden from them. */
     icPlus?: boolean;
+    /** Save cards automatically (MERCHANT.AUTO_SAVE_CARDS) on the merchant an approve creates.
+     *  Absent = off. The server's request class refuses unknown keys, so send it only when true. */
+    autoSaveCards?: boolean;
     /** Second call, after the server reported what a scale will really store. */
     acceptRounding?: boolean;
     /** Go ahead although no .p12 could be read to check the password against. */
@@ -81,6 +84,7 @@ export class ReviewMerchantApplicationsRequest extends RequestBodyBase {
     private monthlyFeeAmount?: number;
     private processingFeeEnabled?: boolean;
     private icPlus?: boolean;
+    private autoSaveCards?: boolean;
     private acceptRounding?: boolean;
     private acceptUnverifiedP12?: boolean;
 
@@ -106,6 +110,7 @@ export class ReviewMerchantApplicationsRequest extends RequestBodyBase {
         this.monthlyFeeAmount = opts?.monthlyFeeAmount;
         this.processingFeeEnabled = opts?.processingFeeEnabled;
         this.icPlus = opts?.icPlus;
+        this.autoSaveCards = opts?.autoSaveCards;
         this.acceptRounding = opts?.acceptRounding;
         this.acceptUnverifiedP12 = opts?.acceptUnverifiedP12;
         return this;
@@ -132,6 +137,7 @@ export class ReviewMerchantApplicationsRequest extends RequestBodyBase {
             monthlyFeeAmount: this.monthlyFeeAmount,
             processingFeeEnabled: this.processingFeeEnabled,
             icPlus: this.icPlus,
+            autoSaveCards: this.autoSaveCards,
             acceptRounding: this.acceptRounding,
             acceptUnverifiedP12: this.acceptUnverifiedP12,
         });

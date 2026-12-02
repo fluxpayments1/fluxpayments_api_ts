@@ -23,6 +23,16 @@ export interface VirtualTerminalRow {
     lastSignInAt: number | null;
     lastSignInIp: string | null;
     passwordChangedAt: number | null;
+    /**
+     * How the terminal is signed in to (change ticket #83): PASSWORD (email + password set),
+     * PASSWORD_NOT_SET (email, the password is set from the emailed link), PORTAL_ONLY (no email:
+     * opened only with `openSession`).
+     */
+    signInMode?: string;
+    passwordSet?: boolean;
+    /** When the live set-password link was emailed, and until when it works; null when none is live. */
+    passwordLinkSentAt?: number | null;
+    passwordLinkExpiresAt?: number | null;
 }
 
 /** One line of a terminal's history, newest first. */
@@ -60,13 +70,20 @@ export interface ManageVirtualTerminalsResult {
     canCreate: boolean;
     canUpdate: boolean;
     canDelete: boolean;
+    /** This login may open the terminal signed in from the portal (action `openSession`). */
+    canOpenSession: boolean;
+    /**
+     * `openSession` only: the terminal link with a one-time code after the key
+     * (`.../terminal#<key>&h=<code>`), good for 60 seconds and one session. Open it at once; never store it.
+     */
+    openUrl: string | null;
     maxTerminals: number;
 }
 
 export class ManageVirtualTerminalsResponse extends ResponseBodyBase {
     private result: ManageVirtualTerminalsResult = {
         ok: false, reason: null, message: null, terminals: [], terminal: null, history: [], orders: [],
-        canCreate: false, canUpdate: false, canDelete: false, maxTerminals: 0,
+        canCreate: false, canUpdate: false, canDelete: false, canOpenSession: false, openUrl: null, maxTerminals: 0,
     };
 
     constructor() { super(); }
@@ -84,6 +101,8 @@ export class ManageVirtualTerminalsResponse extends ResponseBodyBase {
             canCreate: p.canCreate === true,
             canUpdate: p.canUpdate === true,
             canDelete: p.canDelete === true,
+            canOpenSession: p.canOpenSession === true,
+            openUrl: typeof p.openUrl === "string" && p.openUrl.startsWith("https://") ? p.openUrl : null,
             maxTerminals: typeof p.maxTerminals === "number" ? p.maxTerminals : 0,
         };
         return this;

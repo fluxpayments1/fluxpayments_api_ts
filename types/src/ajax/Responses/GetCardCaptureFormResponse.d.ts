@@ -23,6 +23,19 @@ export interface GetCardCaptureFormResult {
     allowSavedMethod: boolean;
     /** Only meaningful for the Flux-hosted form. */
     redirectUrl: string;
+    /**
+     * An OPEN card form (change ticket #79): no customer on the link, filled in by many people.
+     * Show empty contact fields; each person types their own name, email, phone and card. False
+     * on every other form (and from an older backend).
+     */
+    openForm: boolean;
+    /**
+     * The form takes no card right now: an open form locked after too many declined cards (until
+     * the business unlocks it in the Flux portal) or paused for an hour. Show `lockedMessage`
+     * instead of the card fields; the card check refuses on its own either way.
+     */
+    locked: boolean;
+    lockedMessage?: string;
 }
 export declare class GetCardCaptureFormResponse extends ResponseBodyBase {
     private merchantName;
@@ -34,6 +47,9 @@ export declare class GetCardCaptureFormResponse extends ResponseBodyBase {
     private allowACHEntry;
     private allowSavedMethod;
     private redirectUrl;
+    private openForm;
+    private locked;
+    private lockedMessage?;
     constructor();
     setResponseJSON(jsonString: string): GetCardCaptureFormResponse;
     getClientReturnValue(): GetCardCaptureFormResult;

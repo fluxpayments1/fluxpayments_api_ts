@@ -37,9 +37,25 @@ import { CardCaptureForm } from "../../flux_types/CardCaptureForm";
  */
 export interface CreateCardCaptureFormParams {
     /**
+     * An OPEN card form (change ticket #79): ONE link that many people fill in, with
+     * no customer on it. Each person types their own name, email, phone and card; the
+     * card is saved under the business's customer with that email (found, or created
+     * once the card's $0 check passes). Send NO customer fields with it (the server
+     * refuses accountId, accountEmail and the customer name / phone), and none of
+     * MOTO, auto re-verification, a business or an invoice. The server never emails
+     * anyone about an open form. After more than 100 declined cards the form locks
+     * until someone unlocks it in the Flux portal.
+     */
+    openForm?: boolean;
+
+    /** A label for the form, shown in the Flux portal's list of card forms. */
+    name?: string;
+
+    /**
      * The customer this form belongs to. A capture form MUST be attached to a
-     * customer (the server refuses otherwise) — send the email and the account is
-     * resolved or created for you, or send `accountId` if you already have one.
+     * customer (the server refuses otherwise) unless it is an `openForm` — send the
+     * email and the account is resolved or created for you, or send `accountId` if
+     * you already have one.
      */
     accountEmail?: string;
     accountId?: number;
@@ -114,7 +130,8 @@ export class CreateCardCaptureFormRequest extends RequestBodyBase {
             autoReauthEnabled: params.autoReauthEnabled,
             reauthIntervalHours: params.reauthIntervalHours,
             reauthMaxAttempts: params.reauthMaxAttempts,
-            ccEmails: params.ccEmails
+            ccEmails: params.ccEmails,
+            name: params.name
         } as any);
 
         // Drop keys the caller never supplied. The server merges non-null only, but an
@@ -127,6 +144,9 @@ export class CreateCardCaptureFormRequest extends RequestBodyBase {
         // objectType is the Jackson subtype discriminator — never strip it.
         serialized.objectType = 'payment_link';
         serialized.isCardCapture = true;
+        // Sent only when asked for: PaymentLink.serialize() carries no openForm key, and
+        // a capture form without it keeps its own rule (it must name a customer).
+        if (params.openForm === true) serialized.openForm = true;
 
         this._createdObjects = [serialized];
     }

@@ -223,6 +223,16 @@ export class PaymentLink extends FluxType implements IPaymentLink {
      * in serialize(), and the server ignores it on input.
      */
     charge?: PaymentLinkChargeResult;
+    /**
+     * Read-only. True on an OPEN card form (change ticket #79): a card capture form with
+     * no customer, filled in by many people. Never in serialize(); create one with
+     * Flux.createOpenCardForm().
+     */
+    openForm?: boolean;
+    /** Read-only. Declined attempts counted on this link (an open card form locks past 100). */
+    authAttempts?: number;
+    /** Read-only, on single-link portal reads: a decline limit held for up to an hour pauses the link. */
+    declinePaused?: boolean;
     protected objectType: string = "payment_link";
 
     public constructor(pl?: Partial<PaymentLink>) {

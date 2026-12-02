@@ -17,6 +17,9 @@ export interface CreateMerchantAccountResult {
     confirmMessage: string | null;
     /** True when the merchant was made on the sandbox (test) CyberSource account. */
     sandbox: boolean;
+    /** Whether the new merchant saves cards automatically, read off the row the server wrote.
+     *  Undefined from a backend older than this field (never coerced to false). */
+    autoSaveCards?: boolean;
 }
 
 export class CreateMerchantAccountResponse extends ResponseBodyBase {
@@ -38,6 +41,7 @@ export class CreateMerchantAccountResponse extends ResponseBodyBase {
             confirmRequired: p.confirmRequired ?? null,
             confirmMessage: p.confirmMessage ?? null,
             sandbox: !!p.sandbox,
+            autoSaveCards: typeof p.autoSaveCards === 'boolean' ? p.autoSaveCards : undefined,
         };
         return this;
     }

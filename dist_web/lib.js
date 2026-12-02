@@ -63198,7 +63198,8 @@ class CreateCardCaptureFormRequest extends RequestBodyBase_1.RequestBodyBase {
             autoReauthEnabled: params.autoReauthEnabled,
             reauthIntervalHours: params.reauthIntervalHours,
             reauthMaxAttempts: params.reauthMaxAttempts,
-            ccEmails: params.ccEmails
+            ccEmails: params.ccEmails,
+            name: params.name
         });
         // Drop keys the caller never supplied. The server merges non-null only, but an
         // explicit null on a flag the caller did not mention is still noise on the wire
@@ -63211,6 +63212,10 @@ class CreateCardCaptureFormRequest extends RequestBodyBase_1.RequestBodyBase {
         // objectType is the Jackson subtype discriminator — never strip it.
         serialized.objectType = 'payment_link';
         serialized.isCardCapture = true;
+        // Sent only when asked for: PaymentLink.serialize() carries no openForm key, and
+        // a capture form without it keeps its own rule (it must name a customer).
+        if (params.openForm === true)
+            serialized.openForm = true;
         this._createdObjects = [serialized];
     }
     /** `{"createdObjects":[{...}]}` — see the class header on why nothing else. */
@@ -63273,6 +63278,7 @@ class CreateMerchantAccountRequest extends RequestBodyBase_1.RequestBodyBase {
             monthlyFeeAmount: o.monthlyFeeAmount,
             processingFeeEnabled: o.processingFeeEnabled,
             icPlus: o.icPlus,
+            autoSaveCards: o.autoSaveCards,
             acceptRounding: o.acceptRounding,
             acceptUnverifiedP12: o.acceptUnverifiedP12,
             sandbox: o.sandbox,
@@ -64783,27 +64789,11 @@ exports.ManagePartnerAccessRequest = ManagePartnerAccessRequest;
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
-/* provided dependency */ var Buffer = __webpack_require__(/*! buffer */ "./node_modules/buffer/index.js")["Buffer"];
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.ManageVirtualTerminalsRequest = void 0;
-exports.utf8Base64 = utf8Base64;
 const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/ajax/Requests/RequestBodyBase.ts");
-/** Base64 of the UTF-8 bytes of `s`, in a browser or in Node. */
-function utf8Base64(s) {
-    if (typeof TextEncoder !== "undefined" && typeof btoa === "function") {
-        const bytes = new TextEncoder().encode(s);
-        let bin = "";
-        for (let i = 0; i < bytes.length; i++)
-            bin += String.fromCharCode(bytes[i]);
-        return btoa(bin);
-    }
-    return Buffer.from(s, "utf-8").toString("base64");
-}
-/**
- * Body of manageVirtualTerminalsWeb. Only the keys the caller supplied are sent. The password
- * never goes out in plain form, and this class never logs it.
- */
+/** Body of manageVirtualTerminalsWeb. Only the keys the caller supplied are sent. */
 class ManageVirtualTerminalsRequest extends RequestBodyBase_1.RequestBodyBase {
     constructor() {
         super();
@@ -64822,8 +64812,6 @@ class ManageVirtualTerminalsRequest extends RequestBodyBase_1.RequestBodyBase {
             body.name = o.name;
         if (o.codeEmail !== undefined && o.codeEmail !== null)
             body.codeEmail = o.codeEmail;
-        if (typeof o.password === "string" && o.password.length > 0)
-            body.passwordB64 = utf8Base64(o.password);
         if (o.singlePaymentLimit !== undefined && o.singlePaymentLimit !== null && o.singlePaymentLimit !== "") {
             body.singlePaymentLimit = o.singlePaymentLimit;
         }
@@ -65288,6 +65276,7 @@ class ReviewMerchantApplicationsRequest extends RequestBodyBase_1.RequestBodyBas
         this.monthlyFeeAmount = opts === null || opts === void 0 ? void 0 : opts.monthlyFeeAmount;
         this.processingFeeEnabled = opts === null || opts === void 0 ? void 0 : opts.processingFeeEnabled;
         this.icPlus = opts === null || opts === void 0 ? void 0 : opts.icPlus;
+        this.autoSaveCards = opts === null || opts === void 0 ? void 0 : opts.autoSaveCards;
         this.acceptRounding = opts === null || opts === void 0 ? void 0 : opts.acceptRounding;
         this.acceptUnverifiedP12 = opts === null || opts === void 0 ? void 0 : opts.acceptUnverifiedP12;
         return this;
@@ -65313,6 +65302,7 @@ class ReviewMerchantApplicationsRequest extends RequestBodyBase_1.RequestBodyBas
             monthlyFeeAmount: this.monthlyFeeAmount,
             processingFeeEnabled: this.processingFeeEnabled,
             icPlus: this.icPlus,
+            autoSaveCards: this.autoSaveCards,
             acceptRounding: this.acceptRounding,
             acceptUnverifiedP12: this.acceptUnverifiedP12,
         });
@@ -66479,6 +66469,7 @@ class CreateMerchantAccountResponse extends ResponseBodyBase_1.ResponseBodyBase 
             confirmRequired: (_e = p.confirmRequired) !== null && _e !== void 0 ? _e : null,
             confirmMessage: (_f = p.confirmMessage) !== null && _f !== void 0 ? _f : null,
             sandbox: !!p.sandbox,
+            autoSaveCards: typeof p.autoSaveCards === 'boolean' ? p.autoSaveCards : undefined,
         };
         return this;
     }
@@ -67066,6 +67057,9 @@ class GetCardCaptureFormResponse extends ResponseBodyBase_1.ResponseBodyBase {
         this.allowACHEntry = p.allowACHEntry === true;
         this.allowSavedMethod = p.allowSavedMethod === true;
         this.redirectUrl = p.redirectUrl;
+        this.openForm = p.openForm === true;
+        this.locked = p.locked === true;
+        this.lockedMessage = typeof p.lockedMessage === 'string' ? p.lockedMessage : undefined;
         return this;
     }
     getClientReturnValue() {
@@ -67078,7 +67072,10 @@ class GetCardCaptureFormResponse extends ResponseBodyBase_1.ResponseBodyBase {
             allowCardEntry: this.allowCardEntry,
             allowACHEntry: this.allowACHEntry,
             allowSavedMethod: this.allowSavedMethod,
-            redirectUrl: this.redirectUrl
+            redirectUrl: this.redirectUrl,
+            openForm: this.openForm,
+            locked: this.locked,
+            lockedMessage: this.lockedMessage
         };
     }
 }
@@ -67976,7 +67973,7 @@ class ManageVirtualTerminalsResponse extends ResponseBodyBase_1.ResponseBodyBase
         super();
         this.result = {
             ok: false, reason: null, message: null, terminals: [], terminal: null, history: [], orders: [],
-            canCreate: false, canUpdate: false, canDelete: false, maxTerminals: 0,
+            canCreate: false, canUpdate: false, canDelete: false, canOpenSession: false, openUrl: null, maxTerminals: 0,
         };
     }
     setResponseJSON(jsonString) {
@@ -67992,6 +67989,8 @@ class ManageVirtualTerminalsResponse extends ResponseBodyBase_1.ResponseBodyBase
             canCreate: p.canCreate === true,
             canUpdate: p.canUpdate === true,
             canDelete: p.canDelete === true,
+            canOpenSession: p.canOpenSession === true,
+            openUrl: typeof p.openUrl === "string" && p.openUrl.startsWith("https://") ? p.openUrl : null,
             maxTerminals: typeof p.maxTerminals === "number" ? p.maxTerminals : 0,
         };
         return this;
@@ -80459,10 +80458,13 @@ class FluxComms {
     /**
      * The business's virtual terminals (`manageVirtualTerminals` -> `manageVirtualTerminalsWeb`,
      * change ticket #61): list, get (with history and orders), create, update, unlock,
-     * clearCardPause, endSessions, newLink, turnOff, turnOn, delete. The VIRTUAL_TERMINAL
+     * clearCardPause, endSessions, newLink, turnOff, turnOn, delete, openSession (#77: answers a
+     * one-time `openUrl` that opens the terminal already signed in) and sendPasswordEmail (#83:
+     * emails the terminal's address a link to set its password). The VIRTUAL_TERMINAL
      * permission is checked in the service, and a refusal comes back as HTTP 200 with
-     * `ok: false` and a `message` to show as written. The password is sent as base64 of its
-     * UTF-8 bytes.
+     * `ok: false` and a `message` to show as written. No request carries a password (#83): the
+     * person who uses the terminal sets it from the emailed link, and the server refuses a
+     * request that still sends one.
      *
      * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
      * until that bundle is rebuilt. Feature-detect it.
@@ -81190,6 +81192,26 @@ class FluxComms {
             const isolatedHandle = this._securityHandle.clone
                 ? this._securityHandle.clone() : this._securityHandle;
             return lib_1.CMMT.fetch(CreateCardCaptureFormRequest, CreateCardCaptureFormResponse, "createPaymentLink", "POST", isolatedHandle, params);
+        });
+    }
+    /**
+     * An OPEN card form (change ticket #79): one link that many people fill in, with no
+     * customer on it — `createCardCaptureForm` with `openForm: true`. Each person types
+     * their own name, email, phone and card; the card is saved under the business's
+     * customer with that email. Locks after more than 100 declined cards until someone
+     * unlocks it in the Flux portal. A separate method so a page can tell whether the
+     * SDK bundle it runs knows open forms (`typeof f.createOpenCardForm === 'function'`).
+     */
+    createOpenCardForm() {
+        return __awaiter(this, arguments, void 0, function* (params = {}) {
+            return this.createCardCaptureForm({
+                name: params.name,
+                termsTextOverride: params.termsTextOverride,
+                redirectUrl: params.redirectUrl,
+                ccEmails: params.ccEmails,
+                emailNotificationDisabled: true,
+                openForm: true
+            });
         });
     }
     /**

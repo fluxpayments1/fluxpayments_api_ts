@@ -39,6 +39,9 @@ export interface CreateMerchantAccountOpts {
     processingFeeEnabled?: boolean;
     /** Interchange-plus merchant: every platform fee figure is hidden from them. */
     icPlus?: boolean;
+    /** Save cards automatically (MERCHANT.AUTO_SAVE_CARDS): every card payment on a Flux
+     *  payment page is saved to the customer as a saved card. Absent = off. */
+    autoSaveCards?: boolean;
     /** Second call, after the server reported what a scale will really store. */
     acceptRounding?: boolean;
     /** Go ahead although no .p12 could be read to check the password against. */
