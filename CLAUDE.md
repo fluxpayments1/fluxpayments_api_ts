@@ -791,3 +791,9 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
 - `GetCardCaptureFormResponse` keeps `openForm` and `locked` (true only when the server says so) and `lockedMessage` (a string or undefined).
 - `PaymentLink` gained read-only `openForm?`, `authAttempts?`, `declinePaused?` (not in `serialize()`; they arrive through `Object.assign`).
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects `createOpenCardForm`. Checked with `tsc --noEmit`.
+
+## `resendLoginInvite` + `attachedExistingLogin` (2026-12-01, change ticket #76 — root CLAUDE.md §10.56)
+
+- `Flux.resendLoginInvite(macId, merchantId?)` → `resendLoginInviteWeb` (endpoint string `resendLoginInvite`, no `Web`; instance method, no `Functions` registration). Flux admins only, server-gated. Emails a person who has not signed in yet a new set-password link (7 days; any earlier link stops working). `macId` is their row on the business being viewed (the act-as-resolved merchant), so a caller on another business wraps it in `runAsMerchant`; `merchantId` is a cross-check only. `ResendLoginInviteRequest` sends only the keys that are set; `ResendLoginInviteResult` = `{ok, sent, macId, email, notice}`. A refusal is a non-200 whose body is the server's sentence (thrown by `CMMT.fetch` with `status`).
+- `CreateMerchantAccountResult.attachedExistingLogin` (whitelisted, `!!p.attachedExistingLogin`, default false): the owner's email already had a Flux login, so they were added and no set-password link exists. Before this the field was dropped, and the portal's done screen claimed a link had been sent.
+- Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects `resendLoginInvite` and shows "rebuild the SDK bundle" until then.

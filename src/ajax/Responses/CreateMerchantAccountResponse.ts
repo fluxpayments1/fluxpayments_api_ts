@@ -5,8 +5,14 @@ export interface CreateMerchantAccountResult {
     macId: number | null;
     email: string | null;
     businessName: string | null;
-    /** Whether the set-your-password invite was actually sent. The merchant exists either way. */
+    /** Whether the welcome email was actually sent. The merchant exists either way. */
     inviteEmailSent: boolean;
+    /**
+     * True when the owner's email already had a Flux login: they were emailed an "added to this
+     * business" note and sign in with their existing password, so there is no set-password link
+     * (change ticket #76 - the done screen said there was).
+     */
+    attachedExistingLogin: boolean;
     /**
      * Which acknowledgement the create is waiting on, as a STABLE CODE, or
      * null when nothing needs confirming. Arrives on a 200 because a non-2xx
@@ -25,7 +31,7 @@ export interface CreateMerchantAccountResult {
 export class CreateMerchantAccountResponse extends ResponseBodyBase {
     private result: CreateMerchantAccountResult = {
         merchantId: null, macId: null, email: null, businessName: null,
-        inviteEmailSent: false, confirmRequired: null, confirmMessage: null, sandbox: false,
+        inviteEmailSent: false, attachedExistingLogin: false, confirmRequired: null, confirmMessage: null, sandbox: false,
     };
 
     constructor() { super(); }
@@ -38,6 +44,7 @@ export class CreateMerchantAccountResponse extends ResponseBodyBase {
             email: p.email ?? null,
             businessName: p.businessName ?? null,
             inviteEmailSent: !!p.inviteEmailSent,
+            attachedExistingLogin: !!p.attachedExistingLogin,
             confirmRequired: p.confirmRequired ?? null,
             confirmMessage: p.confirmMessage ?? null,
             sandbox: !!p.sandbox,

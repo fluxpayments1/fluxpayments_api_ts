@@ -611,6 +611,27 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * FLUX ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #76): email a
+     * NEW set-password link to a user who has not set a password yet (`resendLoginInvite` ->
+     * `resendLoginInviteWeb`). `macId` is the user's row on the business being viewed (run it
+     * under the admin's act-as header for that business); `merchantId` is a cross-check only.
+     * The link works for 7 days and replaces any earlier one. A refusal (already signed in,
+     * locked, another business's row...) arrives as a thrown error carrying the server's sentence.
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async resendLoginInvite(macId: number, merchantId?: number): Promise<import("../ajax/Responses/ResendLoginInviteResponse").ResendLoginInviteResult> {
+        const { ResendLoginInviteRequest } = await import("../ajax/Requests/ResendLoginInviteRequest");
+        const { ResendLoginInviteResponse } = await import("../ajax/Responses/ResendLoginInviteResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ResendLoginInviteResponse").ResendLoginInviteResult, typeof ResendLoginInviteRequest.prototype, typeof ResendLoginInviteResponse.prototype>(
+            ResendLoginInviteRequest, ResendLoginInviteResponse, "resendLoginInvite", "POST", isolatedHandle,
+            macId, merchantId
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): amendment transactions
      * (`createAmendment` -> `createAmendmentWeb`, change ticket #55). `action: 'preview'` totals
      * the card fees booked on the viewed business's card payments between `from` and `to`;
