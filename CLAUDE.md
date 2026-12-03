@@ -525,6 +525,10 @@ agreementSha256})` → `acceptTermsWeb`, same result shape. `Flux.listTermsAccep
 Instance methods, so no `Functions` registration — but the portal runs the prebuilt
 `dist_web/lib.js`, so **rebuild it** or every caller's feature-detect hides the feature.
 
+## SAQ A gate — `getSaqStatus` / `submitSaq` / `downloadSaq` / `manageSaqCompletions` (2026-12-03, ticket #102)
+
+Instance methods on `Flux` (endpoint strings without `Web`; root CLAUDE.md §10.62). `ajax/Requests/SaqRequests.ts` (`GetSaqStatusRequest` sends `{}`, `SubmitSaqRequest`, `ManageSaqCompletionsRequest` sends only the keys that are set) and `ajax/Responses/SaqResponses.ts` (whitelists: `SaqStatusResult`, `SaqCompletionsResult` + `SaqCompletionRow`). `getSaqStatus` / `submitSaq` answer the same shape; `downloadSaq({completionId?})` and `manageSaqCompletions({action, completionId?, merchantId?, reason?})` answer `SaqCompletionsResult` (`url` + `fileName` for a download). The questionnaire arrives as JSON TEXT (`questionnaireJson`) with its `questionnaireSha256`, which the submit echoes back. **Needs the `dist_web/lib.js` rebuild** (+ `ng serve` restart); the portal feature-detects every call.
+
 ## `createMerchantAccount` (2026-09-24)
 
 `sandbox?: boolean` on the opts and `sandbox` on the result (2026-11-10): a sandbox merchant on Flux's test CyberSource account; the CyberSource fields are ignored.

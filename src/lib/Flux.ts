@@ -806,6 +806,56 @@ export class FluxComms<A extends SecurityHandler> {
         );
     }
 
+    /** Does the signed-in merchant still have to complete the PCI DSS self-assessment questionnaire
+     *  (SAQ A)? Permission-less server-side; scope is the session's merchant. `questionnaireJson`
+     *  arrives only when `required`. Off (never required) until the licensed questionnaire file is
+     *  installed server-side. Change ticket fluxpayments1/flux_container#102. */
+    public async getSaqStatus(): Promise<import("../ajax/Responses/SaqResponses").SaqStatusResult> {
+        const { GetSaqStatusRequest } = await import("../ajax/Requests/SaqRequests");
+        const { SaqStatusResponse } = await import("../ajax/Responses/SaqResponses");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SaqResponses").SaqStatusResult, typeof GetSaqStatusRequest.prototype, typeof SaqStatusResponse.prototype>(
+            GetSaqStatusRequest, SaqStatusResponse, "getSaqStatus", "POST", isolatedHandle
+        );
+    }
+
+    /** Record the completed, signed questionnaire. The server recomputes the questionnaire hash
+     *  and refuses a stale one; an unmet eligibility criterion or a blocking answer is refused with
+     *  the server's own message. */
+    public async submitSaq(opts: import("../ajax/Requests/SaqRequests").SubmitSaqOpts): Promise<import("../ajax/Responses/SaqResponses").SaqStatusResult> {
+        const { SubmitSaqRequest } = await import("../ajax/Requests/SaqRequests");
+        const { SaqStatusResponse } = await import("../ajax/Responses/SaqResponses");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SaqResponses").SaqStatusResult, typeof SubmitSaqRequest.prototype, typeof SaqStatusResponse.prototype>(
+            SubmitSaqRequest, SaqStatusResponse, "submitSaq", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /** A signed link to a completed questionnaire PDF: the merchant's own (current one when no
+     *  `completionId`), or any completion for a platform admin. */
+    public async downloadSaq(opts?: import("../ajax/Requests/SaqRequests").ManageSaqCompletionsOpts): Promise<import("../ajax/Responses/SaqResponses").SaqCompletionsResult> {
+        const { ManageSaqCompletionsRequest } = await import("../ajax/Requests/SaqRequests");
+        const { SaqCompletionsResponse } = await import("../ajax/Responses/SaqResponses");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SaqResponses").SaqCompletionsResult, typeof ManageSaqCompletionsRequest.prototype, typeof SaqCompletionsResponse.prototype>(
+            ManageSaqCompletionsRequest, SaqCompletionsResponse, "downloadSaq", "POST", isolatedHandle,
+            { completionId: opts?.completionId }
+        );
+    }
+
+    /** PLATFORM ADMINS ONLY: every questionnaire completion (`list`), `askAgain` (void a merchant's
+     *  completions so the gate shows again) and `exempt` (stop asking a merchant until voided). */
+    public async manageSaqCompletions(opts?: import("../ajax/Requests/SaqRequests").ManageSaqCompletionsOpts): Promise<import("../ajax/Responses/SaqResponses").SaqCompletionsResult> {
+        const { ManageSaqCompletionsRequest } = await import("../ajax/Requests/SaqRequests");
+        const { SaqCompletionsResponse } = await import("../ajax/Responses/SaqResponses");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SaqResponses").SaqCompletionsResult, typeof ManageSaqCompletionsRequest.prototype, typeof SaqCompletionsResponse.prototype>(
+            ManageSaqCompletionsRequest, SaqCompletionsResponse, "manageSaqCompletions", "POST", isolatedHandle,
+            opts || { action: "list" }
+        );
+    }
+
     /**
      * Every merchant the signed-in LOGIN belongs to (one MAC = one membership), plus
      * `admin` (env-allowlisted platform admin) and `multiMerchant` (>= 2 memberships,
