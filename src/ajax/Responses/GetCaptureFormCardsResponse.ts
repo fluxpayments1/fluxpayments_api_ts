@@ -17,7 +17,11 @@ export interface CaptureFormCard {
     bankAccount: boolean;
     /** When the card was saved, epoch millis. */
     savedAt: number | null;
-    /** CONFIRMED, RECHECKING, NOT_CONFIRMED, NOT_VERIFIED, REPLACED or REMOVED. */
+    /**
+     * CONFIRMED, RECHECKING, EXISTING_CUSTOMER, NOT_VERIFIED, REPLACED or REMOVED. EXISTING_CUSTOMER
+     * (an open-form card typed with an existing customer's email) is information only since change
+     * ticket #142; an older server sends NOT_CONFIRMED for it.
+     */
     state: string;
     /** The state in plain words. */
     stateLabel: string;
