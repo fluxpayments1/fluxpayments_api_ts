@@ -701,7 +701,7 @@ existing amendments, transactionId, uniqueId, feeAdjustment). `feeAdjustment` is
 
 ## `PaymentLink.charge` — the saved-card charge outcome on create (2026-10-15)
 
-`PaymentLink.charge?: PaymentLinkChargeResult` (`{status: 'APPROVED'|'DECLINED'|'NOT_CHARGED'|'UNKNOWN', transactionId?, declineReason?, retryable?: 'RETRYABLE'|'NOT_RETRYABLE', retryAfterHours?, networkResponse?}` — the last three added 2026-10-15, see Spring/CLAUDE.md, exported from `flux_types/index.ts`). Present ONLY on the `createPaymentLink` response for a link created with a `paymentMethodOnFileId`; read-only (deliberately NOT in `serialize()`, and the server ignores it on input). It arrives through the constructor's `Object.assign`, so even a stale bundle carries the raw value; the type needs the `dist_web/lib.js` rebuild. **Since 2026-12-06 (change ticket #140)** the status union also lists `'PROCESSING'` (a batch create answers it) and the result carries `invoiceCancelled?: boolean`: true when the link was created with `cancelOnFailedAutoCharge` (already in `serialize()`) and was cancelled because the charge was DECLINED or NOT_CHARGED (root §10.69). Types only; nothing at runtime changed.
+`PaymentLink.charge?: PaymentLinkChargeResult` (`{status: 'APPROVED'|'DECLINED'|'NOT_CHARGED'|'UNKNOWN', transactionId?, declineReason?, retryable?: 'RETRYABLE'|'NOT_RETRYABLE', retryAfterHours?, networkResponse?}` — the last three added 2026-10-15, see Spring/CLAUDE.md, exported from `flux_types/index.ts`). Present ONLY on the `createPaymentLink` response for a link created with a `paymentMethodOnFileId`; read-only (deliberately NOT in `serialize()`, and the server ignores it on input). It arrives through the constructor's `Object.assign`, so even a stale bundle carries the raw value; the type needs the `dist_web/lib.js` rebuild. **Since 2026-12-06 (change ticket #140)** the status union also lists `'PROCESSING'` (a batch create answers it) and the result carries `invoiceCancelled?: boolean`: true when the link was created with `cancelOnFailedAutoCharge` (already in `serialize()`) and was cancelled because the charge was DECLINED or NOT_CHARGED (root §10.73). Types only; nothing at runtime changed.
 
 ## Webhooks (2026-10-16 — root CLAUDE.md §10.24)
 
@@ -820,7 +820,7 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
   the server; `types/src/lib/FluxEntry.d.ts` still says `void` until `npm run compile-src` regenerates it.
   Production builds the bundle from the committed SDK source.
 
-## `tablePins` — pinned list rows (2026-12-06, change ticket #138 — root CLAUDE.md §10.69)
+## `tablePins` — pinned list rows (2026-12-06, change ticket #138 — root CLAUDE.md §10.72)
 
 - `Flux.tablePins(action: 'list' | 'pin' | 'unpin', listKey, objectId?)` → `tablePinsWeb` (endpoint string
   `tablePins`, no `Web`; instance method, no `Functions` registration). `TablePinsRequest` sends
