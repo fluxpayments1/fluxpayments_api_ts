@@ -976,6 +976,25 @@ export class FluxComms<A extends SecurityHandler> {
         );
     }
 
+    /**
+     * The cards saved through one card capture form, newest first, each with the customer it
+     * was saved under (change ticket fluxpayments1/flux_container#124). Backs the "Customers who
+     * saved a card" list on an open card form's page. Portal only: the server needs
+     * PAYMENT_METHOD:READ and ACCOUNT:READ and answers 403 with a sentence otherwise.
+     * `page` starts at 1; the server caps `pageSize` at 100.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async getCaptureFormCards(paymentLinkId: number, page: number = 1, pageSize: number = 25): Promise<import("../ajax/Responses/GetCaptureFormCardsResponse").CaptureFormCards> {
+        const { GetCaptureFormCardsRequest } = await import("../ajax/Requests/GetCaptureFormCardsRequest");
+        const { GetCaptureFormCardsResponse } = await import("../ajax/Responses/GetCaptureFormCardsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetCaptureFormCardsResponse").CaptureFormCards, typeof GetCaptureFormCardsRequest.prototype, typeof GetCaptureFormCardsResponse.prototype>(
+            GetCaptureFormCardsRequest, GetCaptureFormCardsResponse, "getCaptureFormCards", "POST", isolatedHandle,
+            paymentLinkId, page, pageSize
+        );
+    }
+
 
     /** Pause or un-pause auto-charging for a specific Forth client mapping. */
     public async pauseForthClient(mappingId: number, paused: boolean) {
