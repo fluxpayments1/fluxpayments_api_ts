@@ -819,3 +819,14 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
 - Locally the portal needs the `dist_web/lib.js` rebuild and an `ng serve` restart before sign-out calls
   the server; `types/src/lib/FluxEntry.d.ts` still says `void` until `npm run compile-src` regenerates it.
   Production builds the bundle from the committed SDK source.
+
+## `tablePins` — pinned list rows (2026-12-06, change ticket #138 — root CLAUDE.md §10.69)
+
+- `Flux.tablePins(action: 'list' | 'pin' | 'unpin', listKey, objectId?)` → `tablePinsWeb` (endpoint string
+  `tablePins`, no `Web`; instance method, no `Functions` registration). `TablePinsRequest` sends
+  `{action, listKey}` plus `objectId` only when set; `TablePinsResponse` is a whitelist:
+  `TablePins {ok, reason, message, listKey, objectIds (newest record first, finite > 0 only), limit}`.
+- Portal only (no API-key registration on the backend). A full list answers `ok: false` with `reason`
+  (`LIST_FULL` / `PERSON_FULL`) and `message`; an error is a non-200 thrown by `CMMT.fetch`.
+- Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal's `TablePinsService`
+  feature-detects `typeof f.tablePins` and shows no pin column until then.

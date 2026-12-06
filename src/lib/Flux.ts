@@ -995,6 +995,25 @@ export class FluxComms<A extends SecurityHandler> {
         );
     }
 
+    /**
+     * Rows the signed-in person pinned to the top of one portal list (change ticket
+     * fluxpayments1/flux_container#138). `action` "list" answers that list's pinned record ids;
+     * "pin" / "unpin" change one and answer the list after it. Pins belong to the person at
+     * the business being viewed; the server never returns record data, only ids.
+     * A full list answers `ok: false` with a `message` to show.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async tablePins(action: "list" | "pin" | "unpin", listKey: string, objectId?: number): Promise<import("../ajax/Responses/TablePinsResponse").TablePins> {
+        const { TablePinsRequest } = await import("../ajax/Requests/TablePinsRequest");
+        const { TablePinsResponse } = await import("../ajax/Responses/TablePinsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/TablePinsResponse").TablePins, typeof TablePinsRequest.prototype, typeof TablePinsResponse.prototype>(
+            TablePinsRequest, TablePinsResponse, "tablePins", "POST", isolatedHandle,
+            action, listKey, objectId
+        );
+    }
+
 
     /** Pause or un-pause auto-charging for a specific Forth client mapping. */
     public async pauseForthClient(mappingId: number, paused: boolean) {
