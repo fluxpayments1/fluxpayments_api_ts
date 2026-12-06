@@ -736,6 +736,10 @@ existing amendments, transactionId, uniqueId, feeAdjustment). `feeAdjustment` is
 
 The action union is `'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES'` (`opts.date` optional for the stop). Type-only: the prebuilt `dist_web/lib.js` passes the string through unchanged, so the portal's button works on the current bundle. The integration API twin is `POST /v2/recurring-transactions/{id}/stop-retries` (no SDK method; a plain REST call with the API key).
 
+## `subscriptionSandbox` + the detail's `retryPlan` and `sandbox` (2026-12-06 — change ticket #125)
+
+`Flux.subscriptionSandbox(subscriptionId, 'RENEW_NOW' | 'RUN_RETRY_NOW' | 'SET_OUTCOME', outcome?)` → `subscriptionSandboxWeb` in the browser (the shared `subscriptionCall`, endpoint string without `Web`); answers the refreshed subscription detail + `note`. Sandbox merchants only — the server answers 403 on a live account. `SubscriptionDetailResponse.ts` now carries `retryPlan` and `sandbox` (`SubscriptionSandboxState`: `outcome`, `outcomes[{code, amount, label, retried, whatHappens}]`, `renewNow` / `renewNowBlockedReason`, `runRetryNow`, `cardRetryAttemptsLast30Days` / `cardRetryLimit`). **`setResponseJSON` is a whitelist, so before this the portal's "Retry plan" card (2026-10-21) never received `retryPlan` — the note there saying it "rides the raw JSON" was wrong.** Needs the `dist_web/lib.js` rebuild + an `ng serve` restart. API twin: `POST /v2/recurring-transactions/{id}/sandbox` (no SDK method for server use).
+
 ## Platform fee fields (2026-10-22)
 
 A per-charge fee line, computed like the service fee (same base: subtotal after discounts + shipping; taxed the same way) and shown to customers as "Platform fee". From 2026-10-22 to 2026-11-27 the backend also folded it into `transactionCost`; **since change ticket #66 (2026-11-27) it does not — `transactionCost` is the card fee only**, and the platform fee is recorded beside it (`Transaction.platformFee`). Rates are PERCENTS (10.4823 = 10.4823%), like `serviceFeeRate`.

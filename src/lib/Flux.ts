@@ -1114,6 +1114,19 @@ export class FluxComms<A extends SecurityHandler> {
         return this.subscriptionCall("manageSubscription", { subscriptionId, action, ...(opts || {}) });
     }
 
+    /**
+     * Subscription test tools, SANDBOX ACCOUNTS ONLY (the server refuses a live account and
+     * changes nothing). RENEW_NOW makes the next payment due now; RUN_RETRY_NOW makes the waiting
+     * retry of a failed payment due now; SET_OUTCOME with `outcome` ('APPROVE' or an issuer code
+     * such as '52', '51', 'R0') makes every later charge of this subscription decline with that
+     * code until 'APPROVE'. Nothing is charged by the call itself: the renewal and retry runs
+     * charge within a few minutes. Answers with the refreshed detail, a `note` and `sandbox`.
+     */
+    public async subscriptionSandbox(subscriptionId: number, action: 'RENEW_NOW' | 'RUN_RETRY_NOW' | 'SET_OUTCOME',
+                                     outcome?: string) {
+        return this.subscriptionCall("subscriptionSandbox", { subscriptionId, action, outcome });
+    }
+
     // ------------------------------------------------------------------ webhooks
     // Endpoint strings carry no "Web" - the browser transport appends it.
 

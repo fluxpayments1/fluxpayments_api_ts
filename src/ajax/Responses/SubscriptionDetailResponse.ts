@@ -19,6 +19,35 @@ export interface SubscriptionDetailResult {
     note?: string;
     /** The card form sent from the page that the customer has not used yet: id, url, createdAt. */
     cardForm?: any;
+    /** What Flux will do about a failed payment; absent when nothing is being retried. */
+    retryPlan?: any;
+    /**
+     * Sandbox accounts only (absent on a live account): the subscription test tools' state.
+     * `outcome` (the simulated issuer code, 'APPROVE' when none), `outcomes` (the codes on offer,
+     * each {code, label, amount, retried, whatHappens}), `renewNow` / `runRetryNow` (whether each
+     * tool can run now), `renewNowBlockedReason`, `cardRetryAttemptsLast30Days`, `cardRetryLimit`.
+     */
+    sandbox?: SubscriptionSandboxState;
+}
+
+export interface SubscriptionSandboxOutcome {
+    code: string;
+    label: string;
+    /** The amount the processor sandbox is charged to get this code; null for APPROVE. */
+    amount?: string | null;
+    /** Whether Smart Retry retries this decline; null for APPROVE. */
+    retried?: boolean | null;
+    whatHappens?: string;
+}
+
+export interface SubscriptionSandboxState {
+    outcome?: string;
+    outcomes?: SubscriptionSandboxOutcome[];
+    renewNow?: boolean;
+    renewNowBlockedReason?: string;
+    runRetryNow?: boolean;
+    cardRetryAttemptsLast30Days?: number;
+    cardRetryLimit?: number;
 }
 
 /** Explicit whitelist: a key the backend adds is dropped until it is named here. */
@@ -44,6 +73,8 @@ export class SubscriptionDetailResponse extends ResponseBodyBase {
             actions: p.actions ?? undefined,
             note: p.note ?? undefined,
             cardForm: p.cardForm ?? undefined,
+            retryPlan: p.retryPlan ?? undefined,
+            sandbox: p.sandbox ?? undefined,
         };
         return this;
     }
