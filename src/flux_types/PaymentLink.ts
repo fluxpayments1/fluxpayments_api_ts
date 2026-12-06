@@ -256,7 +256,8 @@ export class PaymentLink extends FluxType implements IPaymentLink {
  * be read - check the invoice before retrying.
  */
 export interface PaymentLinkChargeResult {
-    status: 'APPROVED' | 'DECLINED' | 'NOT_CHARGED' | 'UNKNOWN';
+    /** PROCESSING: a batch create (2+ links) answers before its charges run. */
+    status: 'APPROVED' | 'DECLINED' | 'NOT_CHARGED' | 'UNKNOWN' | 'PROCESSING';
     transactionId?: number;
     declineReason?: string;
     /** Set on every DECLINED charge (same classifier as the platform's own retry engine). */
@@ -266,6 +267,9 @@ export interface PaymentLinkChargeResult {
     /** The card network's answer on APPROVED / DECLINED (status, reason, responseCode,
      *  merchantAdvice, categoryCode, avs, cvv, approvalCode, message, description). */
     networkResponse?: { [field: string]: string };
+    /** True when the link was cancelled because this charge was DECLINED or NOT_CHARGED and the
+     *  link was created with cancelOnFailedAutoCharge (change ticket #140). Absent otherwise. */
+    invoiceCancelled?: boolean;
 }
 
 /** One tax row on an invoice (2026-10-25). Amounts and the percent are decimal strings. */
