@@ -38,6 +38,7 @@ import {
   fluxWebsiteCookieAuthorization,
   fluxWebsite2fa,
   fluxWebsitePasskey2fa,
+  fluxWebsiteLogout,
   passkeySupported,
   fluxWebsiteRegisterPasskey,
   fluxWebsiteListPasskeys,
@@ -106,6 +107,9 @@ export const Functions = {
   // setActAsMerchant above: absent from this object = absent from dist_web/lib.js.
   getCardCaptureForm,
   capturePaymentMethod,
+  // Portal sign-out (2026-12-06, change ticket #127): ends the session on the server, then
+  // clears the browser. Same tree-shaking rule as setActAsMerchant above.
+  fluxWebsiteLogout,
   Subscription,
 };
 

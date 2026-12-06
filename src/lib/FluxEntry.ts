@@ -811,12 +811,79 @@ export async function fluxRemovePaymentMethod(fma: FluxTokenBackend<UserSecurity
   });
 }
 
+/** How long the portal sign-out waits for the server before it signs out locally anyway. */
+const SIGN_OUT_SERVER_WAIT_MS = 3000;
+
 /**
- * Logout and clear all session data
- * Clears both localStorage (session credentials, auth token) and in-memory cache
+ * Asks the server to end this browser's portal session (endPortalSession ->
+ * endPortalSessionWeb, 2026-12-06, change ticket #127): the server deletes the session the
+ * httpOnly cookie names and its reply drops the cookie, so the stored credentials and the cookie
+ * stop working at once instead of at the 8-hour expiry.
+ *
+ * The security handle is built here, synchronously, from the stored credentials, so the request
+ * uses them even though fluxWebsiteLogout clears storage right after this returns. Resolves
+ * (never rejects) with true when the server confirmed it, false otherwise: nothing stored, no
+ * answer within SIGN_OUT_SERVER_WAIT_MS, a server without the endpoint, or any refusal.
  */
-export function fluxWebsiteLogout(): void {
-  // Clear websocket connection
+function endWebsiteSessionOnServer(): Promise<boolean> {
+  try {
+    const creds = SessionStorage.getSessionCredentials();
+    if (!creds.clientDecryptionKey || !creds.serverEncryptionKey || !creds.clientEncryptionKey
+        || !SessionStorage.getAuthToken()) {
+      return Promise.resolve(false);
+    }
+    const handle = new WebsiteSecurityHandle(
+      creds.clientEncryptionKey,
+      undefined,
+      {
+        publicKey: creds.serverEncryptionKey,
+        privateKey: creds.clientDecryptionKey,
+      },
+      undefined,
+      true // the stored session credential, read now
+    );
+    const signedOutKey = creds.clientDecryptionKey;
+    const call: Promise<boolean> = (async () => {
+      try {
+        const { CMMT } = await import("../ajax/lib/CMMT");
+        const { EndPortalSessionRequest } = await import("../ajax/Requests/EndPortalSessionRequest");
+        const { EndPortalSessionResponse } = await import("../ajax/Responses/EndPortalSessionResponse");
+        const result = await CMMT.fetch<import("../ajax/Responses/EndPortalSessionResponse").EndPortalSessionResult,
+          typeof EndPortalSessionRequest.prototype, typeof EndPortalSessionResponse.prototype>(
+          EndPortalSessionRequest, EndPortalSessionResponse, "endPortalSession", "POST", handle
+        );
+        return !!(result && result.ended);
+      } catch (e) {
+        return false;
+      } finally {
+        // Decoding the server's reply saves the credentials it carried back into storage, even
+        // when the reply arrives after the wait below. Clear them again whenever it lands, unless
+        // a new sign-in has stored its own since.
+        if (SessionStorage.getSessionCredentials().clientDecryptionKey === signedOutKey) {
+          SessionStorage.clearSession();
+        }
+      }
+    })();
+    const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), SIGN_OUT_SERVER_WAIT_MS));
+    return Promise.race([call, timeout]);
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * Sign out of the portal.
+ *
+ * Since 2026-12-06 (change ticket #127) it first asks the server to end the session, then clears
+ * the browser: the websocket, the stored credentials and auth token, and the in-memory cache. The
+ * browser is cleared at once and whatever the server answers, so a caller that does not wait for
+ * the returned promise still signs out locally. A caller that waits (the portal does) gets the
+ * server's answer within a few seconds: true when the session was ended there.
+ */
+export function fluxWebsiteLogout(): Promise<boolean> {
+  // Under way before anything local is cleared.
+  const ending = endWebsiteSessionOnServer();
   FluxWebsockets.clearInstance();
   SessionStorage.clearSession();
+  return ending;
 }

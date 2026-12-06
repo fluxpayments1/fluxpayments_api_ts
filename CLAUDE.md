@@ -806,3 +806,16 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
 - `Flux.resendLoginInvite(macId, merchantId?)` → `resendLoginInviteWeb` (endpoint string `resendLoginInvite`, no `Web`; instance method, no `Functions` registration). Flux admins only, server-gated. Emails a person who has not signed in yet a new set-password link (7 days; any earlier link stops working). `macId` is their row on the business being viewed (the act-as-resolved merchant), so a caller on another business wraps it in `runAsMerchant`; `merchantId` is a cross-check only. `ResendLoginInviteRequest` sends only the keys that are set; `ResendLoginInviteResult` = `{ok, sent, macId, email, notice}`. A refusal is a non-200 whose body is the server's sentence (thrown by `CMMT.fetch` with `status`).
 - `CreateMerchantAccountResult.attachedExistingLogin` (whitelisted, `!!p.attachedExistingLogin`, default false): the owner's email already had a Flux login, so they were added and no set-password link exists. Before this the field was dropped, and the portal's done screen claimed a link had been sent.
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects `resendLoginInvite` and shows "rebuild the SDK bundle" until then.
+
+## `fluxWebsiteLogout` ends the session on the server (2026-12-06, change ticket #127)
+
+- It builds a `WebsiteSecurityHandle` from the stored credentials, starts `endPortalSession`
+  (→ `endPortalSessionWeb`), then clears the websocket and storage at once, and returns
+  `Promise<boolean>` (true = the server ended the session) that settles within 3 s
+  (`SIGN_OUT_SERVER_WAIT_MS`). Decoding the reply re-saves the credentials into storage, so they are
+  cleared again whenever the reply lands (unless a new sign-in stored its own).
+- It was `void` and was not in the `Functions` object (so not in `dist_web/lib.js`); it is now listed
+  there. The portal calls it as `(Functions as any).fluxWebsiteLogout`.
+- Locally the portal needs the `dist_web/lib.js` rebuild and an `ng serve` restart before sign-out calls
+  the server; `types/src/lib/FluxEntry.d.ts` still says `void` until `npm run compile-src` regenerates it.
+  Production builds the bundle from the committed SDK source.
