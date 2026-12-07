@@ -55,6 +55,41 @@ export class CMMT {
     private static readonly AI_BASE_URL: string = env.AI_CONNECTION_ENDPOINT_PROD
     private static readonly WEBSOCKET_BASE_URL: string = env.WEBSOCKET_CONNECTION_ENDPOINT_PROD
     private static isBrowser = typeof window !== 'undefined' && typeof window.document !== 'undefined';
+
+    /**
+     * The two Flux test sites call the API on the load balancer's release test listeners
+     * (change ticket #147): REST on https://api.fluxpayments.com:8443 and the AI chat on
+     * https://ai.fluxpayments.com:8444. During a release those reach the waiting new version,
+     * outside one the live version. Exact page hostnames only, because the same bundle is
+     * served on production. Only the production origins are swapped, so a local build
+     * (localhost env.json), Node (no window) and React Native (no window.location) are
+     * untouched. The websocket is not moved.
+     */
+    private static readonly TEST_SITE_HOSTS = ['test-portal.fluxpayments.com', 'test-payments.fluxpayments.com'];
+    private static readonly TEST_PORT_ORIGINS: Array<[string, string]> = [
+        ['https://api.fluxpayments.com/', 'https://api.fluxpayments.com:8443/'],
+        ['https://ai.fluxpayments.com:444/', 'https://ai.fluxpayments.com:8444/'],
+    ];
+
+    /** True only on test-portal.fluxpayments.com and test-payments.fluxpayments.com. */
+    public static onTestSite(): boolean {
+        try {
+            return typeof window !== 'undefined'
+                && typeof window.location !== 'undefined' && window.location !== null
+                && CMMT.TEST_SITE_HOSTS.indexOf(window.location.hostname) !== -1;
+        } catch {
+            return false;
+        }
+    }
+
+    private static releaseTestBase(base: string): string {
+        if (!CMMT.onTestSite()) return base;
+        for (const [prod, test] of CMMT.TEST_PORT_ORIGINS) {
+            if (base.indexOf(prod) === 0) return test + base.substring(prod.length);
+        }
+        return base;
+    }
+
     private static getPath(arg): string {
 
         if (window && (window as any).isReactNative) {
@@ -62,12 +97,12 @@ export class CMMT {
         }
 
 
-        return CMMT.BASE_URL.concat(arg).concat(this.isBrowser ? "Web" : "");
+        return CMMT.releaseTestBase(CMMT.BASE_URL).concat(arg).concat(this.isBrowser ? "Web" : "");
     }
 
     private static getAIPath(arg): string {
         // AI endpoints don't use the "Web" suffix
-        return CMMT.AI_BASE_URL.concat(arg);
+        return CMMT.releaseTestBase(CMMT.AI_BASE_URL).concat(arg);
     }
 
     public static async sendWsCommMessage<U extends RequestBody, V extends ResponseBody>(
@@ -363,7 +398,7 @@ export class CMMT {
                 body: requestData
             };
 
-            const response = await fetch(env.AI_CONNECTION_ENDPOINT_PROD + arh.path, fetchOptions);
+            const response = await fetch(CMMT.releaseTestBase(env.AI_CONNECTION_ENDPOINT_PROD) + arh.path, fetchOptions);
 
             if (!response.ok) {
                 // A refused stream carries its reason in the body: the AI gate answers 403

@@ -820,6 +820,10 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
   the server; `types/src/lib/FluxEntry.d.ts` still says `void` until `npm run compile-src` regenerates it.
   Production builds the bundle from the committed SDK source.
 
+## Test sites call the release test ports (2026-12-06, change ticket #147 — root CLAUDE.md §10.74)
+
+`CMMT.releaseTestBase(base)` swaps the production origins for the load balancer's release test listeners ONLY when `window.location.hostname` is exactly `test-portal.fluxpayments.com` or `test-payments.fluxpayments.com` (`CMMT.onTestSite()`): `https://api.fluxpayments.com/` → `https://api.fluxpayments.com:8443/`, `https://ai.fluxpayments.com:444/` → `https://ai.fluxpayments.com:8444/`. Applied in `getPath` (every REST call), `getAIPath` and the chat stream's fetch. Anything else is returned unchanged: production pages, a local build (the local `env.json` points at localhost), Node and React Native (no `window.location`). The React Native branch of `getPath` and the websocket are not moved. The same bundle is served on production, so the host test must stay exact. Needs the `dist_web/lib.js` rebuild locally; the pipeline builds it from the committed source.
+
 ## `tablePins` — pinned list rows (2026-12-06, change ticket #138 — root CLAUDE.md §10.72)
 
 - `Flux.tablePins(action: 'list' | 'pin' | 'unpin', listKey, objectId?)` → `tablePinsWeb` (endpoint string
