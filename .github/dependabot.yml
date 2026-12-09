@@ -1,0 +1,16 @@
+# Dependabot (change ticket fluxpayments1/flux_container#168).
+# Security alerts and security-fix pull requests are switched on in the repository settings;
+# this file adds a monthly check for newer versions. Pull requests go to unifi like every other
+# change; nothing merges on its own, and merging one is a change of its own (ticket, release).
+# This repository has no committed package-lock.json, so updates change package.json only.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "unifi"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
