@@ -121,6 +121,10 @@ export class Transaction extends FluxType implements ITransaction {
     consentRecurringAuthText?: string;
     consentDeviceFingerprint?: string;
     consentCheckoutSessionId?: string;
+    // Save cards automatically (change ticket #62): TRUE when the payment page's accepted terms
+    // carried the keep-on-file sentence and the customer paid with a Pay with Flux saved card.
+    // Request-hop only, like the seven above; the backend re-checks it against the recorded terms.
+    consentSaveCardAccepted?: boolean;
 
     hasBeenSyncedToQuickbooks?: boolean;
     quickbooksTransactionId?: string;
@@ -365,6 +369,7 @@ export class Transaction extends FluxType implements ITransaction {
             consentRecurringAuthText: this.consentRecurringAuthText,
             consentDeviceFingerprint: this.consentDeviceFingerprint,
             consentCheckoutSessionId: this.consentCheckoutSessionId,
+            consentSaveCardAccepted: this.consentSaveCardAccepted,
             transactionType: this.transactionType,
             createdAt: this.createdAt,
             currency: this.currency,

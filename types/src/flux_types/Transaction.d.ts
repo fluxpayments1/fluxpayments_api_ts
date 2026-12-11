@@ -62,6 +62,7 @@ export declare class Transaction extends FluxType implements ITransaction {
     consentRecurringAuthText?: string;
     consentDeviceFingerprint?: string;
     consentCheckoutSessionId?: string;
+    consentSaveCardAccepted?: boolean;
     hasBeenSyncedToQuickbooks?: boolean;
     quickbooksTransactionId?: string;
     quickbooksSyncDate?: number;
@@ -181,6 +182,7 @@ export declare class Transaction extends FluxType implements ITransaction {
         consentRecurringAuthText: string;
         consentDeviceFingerprint: string;
         consentCheckoutSessionId: string;
+        consentSaveCardAccepted: boolean;
         transactionType: string;
         createdAt: number;
         currency: string;
