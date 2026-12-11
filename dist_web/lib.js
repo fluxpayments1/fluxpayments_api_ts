@@ -63647,6 +63647,36 @@ exports.DownloadTransactionRequest = DownloadTransactionRequest;
 
 /***/ },
 
+/***/ "./src/ajax/Requests/EndPortalSessionRequest.ts"
+/*!******************************************************!*\
+  !*** ./src/ajax/Requests/EndPortalSessionRequest.ts ***!
+  \******************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.EndPortalSessionRequest = void 0;
+const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/ajax/Requests/RequestBodyBase.ts");
+/**
+ * Body of the portal sign-out (endPortalSession -> endPortalSessionWeb, 2026-12-06, change
+ * ticket #127): always `{}`. The server ends the session the request presents (the httpOnly
+ * cookie), never anything named in the body.
+ */
+class EndPortalSessionRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() { super(); }
+    loadClientData() {
+        return this;
+    }
+    getRequestAsString() {
+        return "{}";
+    }
+}
+exports.EndPortalSessionRequest = EndPortalSessionRequest;
+
+
+/***/ },
+
 /***/ "./src/ajax/Requests/EvidenceAttachmentRequest.ts"
 /*!********************************************************!*\
   !*** ./src/ajax/Requests/EvidenceAttachmentRequest.ts ***!
@@ -64121,6 +64151,43 @@ class GenericUpdaterRequest extends RequestBodyBase_1.RequestBodyBase {
     }
 }
 exports.GenericUpdaterRequest = GenericUpdaterRequest;
+
+
+/***/ },
+
+/***/ "./src/ajax/Requests/GetCaptureFormCardsRequest.ts"
+/*!*********************************************************!*\
+  !*** ./src/ajax/Requests/GetCaptureFormCardsRequest.ts ***!
+  \*********************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.GetCaptureFormCardsRequest = void 0;
+const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/ajax/Requests/RequestBodyBase.ts");
+/**
+ * Body for getCaptureFormCardsWeb (change ticket fluxpayments1/flux_container#124):
+ * {"paymentLinkId": 123, "page": 1, "pageSize": 25}.
+ *
+ * `page` starts at 1; `pageSize` defaults to 25 and is capped at 100 by the server.
+ * The values arrive through `loadClientData` (CMMT.fetch builds the request with no
+ * constructor arguments), the same mechanism GetTransactionMetricsRequest uses.
+ */
+class GetCaptureFormCardsRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() {
+        super();
+    }
+    loadClientData(paymentLinkId, page, pageSize) {
+        this.paymentLinkId = paymentLinkId;
+        this.page = page;
+        this.pageSize = pageSize;
+    }
+    getRequestAsString() {
+        return JSON.stringify({ paymentLinkId: this.paymentLinkId, page: this.page, pageSize: this.pageSize });
+    }
+}
+exports.GetCaptureFormCardsRequest = GetCaptureFormCardsRequest;
 
 
 /***/ },
@@ -65126,6 +65193,44 @@ exports.RequestBodyBase = RequestBodyBase;
 
 /***/ },
 
+/***/ "./src/ajax/Requests/ResendLoginInviteRequest.ts"
+/*!*******************************************************!*\
+  !*** ./src/ajax/Requests/ResendLoginInviteRequest.ts ***!
+  \*******************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ResendLoginInviteRequest = void 0;
+const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/ajax/Requests/RequestBodyBase.ts");
+/**
+ * Body of resendLoginInviteWeb (Flux admins only, server-gated; change ticket #76): send a new
+ * set-password link to a user who has not set a password yet. `macId` is the user's row on the
+ * business being viewed (the act-as-resolved merchant); `merchantId` is a cross-check against
+ * that context, never a selector.
+ */
+class ResendLoginInviteRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() { super(); }
+    loadClientData(macId, merchantId) {
+        this.macId = macId;
+        this.merchantId = merchantId;
+        return this;
+    }
+    getRequestAsString() {
+        const body = {};
+        if (this.macId !== undefined && this.macId !== null)
+            body.macId = this.macId;
+        if (this.merchantId !== undefined && this.merchantId !== null)
+            body.merchantId = this.merchantId;
+        return JSON.stringify(body);
+    }
+}
+exports.ResendLoginInviteRequest = ResendLoginInviteRequest;
+
+
+/***/ },
+
 /***/ "./src/ajax/Requests/ResendPaymentRequestRequest.ts"
 /*!**********************************************************!*\
   !*** ./src/ajax/Requests/ResendPaymentRequestRequest.ts ***!
@@ -65340,6 +65445,79 @@ class RollupReportRequest extends RequestBodyBase_1.RequestBodyBase {
     }
 }
 exports.RollupReportRequest = RollupReportRequest;
+
+
+/***/ },
+
+/***/ "./src/ajax/Requests/SaqRequests.ts"
+/*!******************************************!*\
+  !*** ./src/ajax/Requests/SaqRequests.ts ***!
+  \******************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ManageSaqCompletionsRequest = exports.SubmitSaqRequest = exports.GetSaqStatusRequest = void 0;
+const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/ajax/Requests/RequestBodyBase.ts");
+/**
+ * The PCI DSS self-assessment questionnaire (SAQ A) gate (change ticket
+ * fluxpayments1/flux_container#102). Three request bodies; endpoint strings carry no "Web"
+ * (CMMT appends it in the browser).
+ */
+/** getSaqStatusWeb takes NO parameters: scope is the signed-in merchant, never a body value. */
+class GetSaqStatusRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() { super(); }
+    loadClientData() { }
+    getRequestAsString() { return JSON.stringify({}); }
+}
+exports.GetSaqStatusRequest = GetSaqStatusRequest;
+class SubmitSaqRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() { super(); }
+    loadClientData(opts) {
+        this.opts = opts;
+        return this;
+    }
+    getRequestAsString() {
+        const o = this.opts || {};
+        return JSON.stringify({
+            questionnaireSha256: o.questionnaireSha256,
+            attested: !!o.attested,
+            eligibility: o.eligibility || {},
+            answers: o.answers || {},
+            explanations: o.explanations || {},
+            merchantFacts: o.merchantFacts || {},
+            signerName: o.signerName,
+            signerTitle: o.signerTitle,
+            signatureDataUrl: o.signatureDataUrl,
+        });
+    }
+}
+exports.SubmitSaqRequest = SubmitSaqRequest;
+class ManageSaqCompletionsRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() {
+        super();
+        this.opts = {};
+    }
+    loadClientData(opts) {
+        this.opts = opts || {};
+        return this;
+    }
+    getRequestAsString() {
+        const o = this.opts || {};
+        const body = {};
+        if (o.action)
+            body.action = o.action;
+        if (o.completionId !== undefined && o.completionId !== null)
+            body.completionId = o.completionId;
+        if (o.merchantId !== undefined && o.merchantId !== null)
+            body.merchantId = o.merchantId;
+        if (o.reason !== undefined && o.reason !== null)
+            body.reason = o.reason;
+        return JSON.stringify(body);
+    }
+}
+exports.ManageSaqCompletionsRequest = ManageSaqCompletionsRequest;
 
 
 /***/ },
@@ -65575,6 +65753,46 @@ class SubscriptionRequest extends RequestBodyBase_1.RequestBodyBase {
     }
 }
 exports.SubscriptionRequest = SubscriptionRequest;
+
+
+/***/ },
+
+/***/ "./src/ajax/Requests/TablePinsRequest.ts"
+/*!***********************************************!*\
+  !*** ./src/ajax/Requests/TablePinsRequest.ts ***!
+  \***********************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.TablePinsRequest = void 0;
+const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/ajax/Requests/RequestBodyBase.ts");
+/**
+ * Body for tablePinsWeb (change ticket fluxpayments1/flux_container#138):
+ * {"action": "list" | "pin" | "unpin", "listKey": "...", "objectId": 123}.
+ *
+ * `listKey` names the list (the portal builds it from the page, the object type and the
+ * metadata page); `objectId` is the record, for pin and unpin only. The values arrive
+ * through `loadClientData` (CMMT.fetch builds the request with no constructor arguments).
+ */
+class TablePinsRequest extends RequestBodyBase_1.RequestBodyBase {
+    constructor() {
+        super();
+    }
+    loadClientData(action, listKey, objectId) {
+        this.action = action;
+        this.listKey = listKey;
+        this.objectId = objectId;
+    }
+    getRequestAsString() {
+        const body = { action: this.action, listKey: this.listKey };
+        if (this.objectId !== undefined && this.objectId !== null)
+            body.objectId = this.objectId;
+        return JSON.stringify(body);
+    }
+}
+exports.TablePinsRequest = TablePinsRequest;
 
 
 /***/ },
@@ -66454,7 +66672,7 @@ class CreateMerchantAccountResponse extends ResponseBodyBase_1.ResponseBodyBase 
         super();
         this.result = {
             merchantId: null, macId: null, email: null, businessName: null,
-            inviteEmailSent: false, confirmRequired: null, confirmMessage: null, sandbox: false,
+            inviteEmailSent: false, attachedExistingLogin: false, confirmRequired: null, confirmMessage: null, sandbox: false,
         };
     }
     setResponseJSON(jsonString) {
@@ -66466,6 +66684,7 @@ class CreateMerchantAccountResponse extends ResponseBodyBase_1.ResponseBodyBase 
             email: (_c = p.email) !== null && _c !== void 0 ? _c : null,
             businessName: (_d = p.businessName) !== null && _d !== void 0 ? _d : null,
             inviteEmailSent: !!p.inviteEmailSent,
+            attachedExistingLogin: !!p.attachedExistingLogin,
             confirmRequired: (_e = p.confirmRequired) !== null && _e !== void 0 ? _e : null,
             confirmMessage: (_f = p.confirmMessage) !== null && _f !== void 0 ? _f : null,
             sandbox: !!p.sandbox,
@@ -66678,6 +66897,36 @@ class DownloadTransactionResponse extends ResponseBodyBase_1.ResponseBodyBase {
     }
 }
 exports.DownloadTransactionResponse = DownloadTransactionResponse;
+
+
+/***/ },
+
+/***/ "./src/ajax/Responses/EndPortalSessionResponse.ts"
+/*!********************************************************!*\
+  !*** ./src/ajax/Responses/EndPortalSessionResponse.ts ***!
+  \********************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.EndPortalSessionResponse = void 0;
+const ResponseBodyBase_1 = __webpack_require__(/*! ./ResponseBodyBase */ "./src/ajax/Responses/ResponseBodyBase.ts");
+class EndPortalSessionResponse extends ResponseBodyBase_1.ResponseBodyBase {
+    constructor() {
+        super();
+        this.result = { ended: false };
+    }
+    setResponseJSON(jsonString) {
+        const p = JSON.parse(jsonString);
+        this.result = { ended: !!(p && p.ended) };
+        return this;
+    }
+    getClientReturnValue() {
+        return this.result;
+    }
+}
+exports.EndPortalSessionResponse = EndPortalSessionResponse;
 
 
 /***/ },
@@ -67026,6 +67275,65 @@ class GenericUpdaterResponse extends ResponseBodyBase_1.ResponseBodyBase {
     }
 }
 exports.GenericUpdaterResponse = GenericUpdaterResponse;
+
+
+/***/ },
+
+/***/ "./src/ajax/Responses/GetCaptureFormCardsResponse.ts"
+/*!***********************************************************!*\
+  !*** ./src/ajax/Responses/GetCaptureFormCardsResponse.ts ***!
+  \***********************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.GetCaptureFormCardsResponse = void 0;
+const ResponseBodyBase_1 = __webpack_require__(/*! ./ResponseBodyBase */ "./src/ajax/Responses/ResponseBodyBase.ts");
+class GetCaptureFormCardsResponse extends ResponseBodyBase_1.ResponseBodyBase {
+    constructor() {
+        super();
+        this.result = { paymentLinkId: null, total: 0, customers: 0, page: 1, pageSize: 25, cards: [] };
+    }
+    /** Explicit whitelist: a key the backend adds is dropped until it is named here. */
+    setResponseJSON(jsonString) {
+        var _a, _b, _c, _d;
+        const parsed = JSON.parse(jsonString);
+        const text = (v) => (v == null || v === '' ? null : String(v));
+        const num = (v) => (v == null || v === '' || isNaN(Number(v)) ? null : Number(v));
+        this.result = {
+            paymentLinkId: num(parsed.paymentLinkId),
+            total: Number((_a = parsed.total) !== null && _a !== void 0 ? _a : 0),
+            customers: Number((_b = parsed.customers) !== null && _b !== void 0 ? _b : 0),
+            page: Number((_c = parsed.page) !== null && _c !== void 0 ? _c : 1),
+            pageSize: Number((_d = parsed.pageSize) !== null && _d !== void 0 ? _d : 25),
+            cards: Array.isArray(parsed.cards) ? parsed.cards.map((c) => {
+                var _a, _b;
+                return ({
+                    id: Number(c === null || c === void 0 ? void 0 : c.id),
+                    accountId: num(c === null || c === void 0 ? void 0 : c.accountId),
+                    customerName: text(c === null || c === void 0 ? void 0 : c.customerName),
+                    customerEmail: text(c === null || c === void 0 ? void 0 : c.customerEmail),
+                    customerRemoved: (c === null || c === void 0 ? void 0 : c.customerRemoved) === true,
+                    cardBrand: text(c === null || c === void 0 ? void 0 : c.cardBrand),
+                    lastFour: text(c === null || c === void 0 ? void 0 : c.lastFour),
+                    expMonth: text(c === null || c === void 0 ? void 0 : c.expMonth),
+                    expYear: text(c === null || c === void 0 ? void 0 : c.expYear),
+                    bankAccount: (c === null || c === void 0 ? void 0 : c.bankAccount) === true,
+                    savedAt: num(c === null || c === void 0 ? void 0 : c.savedAt),
+                    state: String((_a = c === null || c === void 0 ? void 0 : c.state) !== null && _a !== void 0 ? _a : ''),
+                    stateLabel: String((_b = c === null || c === void 0 ? void 0 : c.stateLabel) !== null && _b !== void 0 ? _b : ''),
+                    defaultCard: (c === null || c === void 0 ? void 0 : c.defaultCard) === true,
+                });
+            }) : [],
+        };
+        return this;
+    }
+    getClientReturnValue() {
+        return this.result;
+    }
+}
+exports.GetCaptureFormCardsResponse = GetCaptureFormCardsResponse;
 
 
 /***/ },
@@ -68191,6 +68499,43 @@ exports.RemovePaymentMethodResponse = RemovePaymentMethodResponse;
 
 /***/ },
 
+/***/ "./src/ajax/Responses/ResendLoginInviteResponse.ts"
+/*!*********************************************************!*\
+  !*** ./src/ajax/Responses/ResendLoginInviteResponse.ts ***!
+  \*********************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ResendLoginInviteResponse = void 0;
+const ResponseBodyBase_1 = __webpack_require__(/*! ./ResponseBodyBase */ "./src/ajax/Responses/ResponseBodyBase.ts");
+class ResendLoginInviteResponse extends ResponseBodyBase_1.ResponseBodyBase {
+    constructor() {
+        super();
+        this.result = { ok: false, sent: false, macId: null, email: null, notice: null };
+    }
+    setResponseJSON(jsonString) {
+        var _a, _b;
+        const p = JSON.parse(jsonString);
+        this.result = {
+            ok: !!p.ok,
+            sent: !!p.sent,
+            macId: p.macId != null ? Number(p.macId) : null,
+            email: (_a = p.email) !== null && _a !== void 0 ? _a : null,
+            notice: (_b = p.notice) !== null && _b !== void 0 ? _b : null,
+        };
+        return this;
+    }
+    getClientReturnValue() {
+        return this.result;
+    }
+}
+exports.ResendLoginInviteResponse = ResendLoginInviteResponse;
+
+
+/***/ },
+
 /***/ "./src/ajax/Responses/ResendPaymentRequestResponse.ts"
 /*!************************************************************!*\
   !*** ./src/ajax/Responses/ResendPaymentRequestResponse.ts ***!
@@ -68434,6 +68779,78 @@ class RollupReportResponse extends ResponseBodyBase_1.ResponseBodyBase {
     }
 }
 exports.RollupReportResponse = RollupReportResponse;
+
+
+/***/ },
+
+/***/ "./src/ajax/Responses/SaqResponses.ts"
+/*!********************************************!*\
+  !*** ./src/ajax/Responses/SaqResponses.ts ***!
+  \********************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.SaqCompletionsResponse = exports.SaqStatusResponse = void 0;
+const ResponseBodyBase_1 = __webpack_require__(/*! ./ResponseBodyBase */ "./src/ajax/Responses/ResponseBodyBase.ts");
+/** Shared by getSaqStatus and submitSaq — the server answers both with the same shape. */
+class SaqStatusResponse extends ResponseBodyBase_1.ResponseBodyBase {
+    constructor() {
+        super();
+        this.result = {
+            required: false, source: null, saqType: null, version: null, questionnaireSha256: null,
+            questionnaireJson: null, prefill: null, renewal: false, previousCompletedAt: null,
+            completionId: null, completedAt: null, expiresAt: null, canDownload: false,
+        };
+    }
+    setResponseJSON(jsonString) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+        const p = JSON.parse(jsonString);
+        this.result = {
+            required: !!p.required,
+            source: (_a = p.source) !== null && _a !== void 0 ? _a : null,
+            saqType: (_b = p.saqType) !== null && _b !== void 0 ? _b : null,
+            version: (_c = p.version) !== null && _c !== void 0 ? _c : null,
+            questionnaireSha256: (_d = p.questionnaireSha256) !== null && _d !== void 0 ? _d : null,
+            questionnaireJson: (_e = p.questionnaireJson) !== null && _e !== void 0 ? _e : null,
+            prefill: (_f = p.prefill) !== null && _f !== void 0 ? _f : null,
+            renewal: !!p.renewal,
+            previousCompletedAt: (_g = p.previousCompletedAt) !== null && _g !== void 0 ? _g : null,
+            completionId: (_h = p.completionId) !== null && _h !== void 0 ? _h : null,
+            completedAt: (_j = p.completedAt) !== null && _j !== void 0 ? _j : null,
+            expiresAt: (_k = p.expiresAt) !== null && _k !== void 0 ? _k : null,
+            canDownload: !!p.canDownload,
+        };
+        return this;
+    }
+    getClientReturnValue() { return this.result; }
+}
+exports.SaqStatusResponse = SaqStatusResponse;
+/** Shared by manageSaqCompletions and downloadSaq. */
+class SaqCompletionsResponse extends ResponseBodyBase_1.ResponseBodyBase {
+    constructor() {
+        super();
+        this.result = {
+            rows: [], questionnaireAvailable: false, questionnaireVersion: null, message: null, url: null, fileName: null,
+        };
+    }
+    setResponseJSON(jsonString) {
+        var _a, _b, _c, _d;
+        const p = JSON.parse(jsonString);
+        this.result = {
+            rows: Array.isArray(p.rows) ? p.rows : [],
+            questionnaireAvailable: !!p.questionnaireAvailable,
+            questionnaireVersion: (_a = p.questionnaireVersion) !== null && _a !== void 0 ? _a : null,
+            message: (_b = p.message) !== null && _b !== void 0 ? _b : null,
+            url: (_c = p.url) !== null && _c !== void 0 ? _c : null,
+            fileName: (_d = p.fileName) !== null && _d !== void 0 ? _d : null,
+        };
+        return this;
+    }
+    getClientReturnValue() { return this.result; }
+}
+exports.SaqCompletionsResponse = SaqCompletionsResponse;
 
 
 /***/ },
@@ -68713,7 +69130,7 @@ class SubscriptionDetailResponse extends ResponseBodyBase_1.ResponseBodyBase {
         this.result = {};
     }
     setResponseJSON(jsonString) {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
         const p = JSON.parse(jsonString);
         this.result = {
             subscription: (_a = p.subscription) !== null && _a !== void 0 ? _a : undefined,
@@ -68728,6 +69145,8 @@ class SubscriptionDetailResponse extends ResponseBodyBase_1.ResponseBodyBase {
             actions: (_k = p.actions) !== null && _k !== void 0 ? _k : undefined,
             note: (_l = p.note) !== null && _l !== void 0 ? _l : undefined,
             cardForm: (_m = p.cardForm) !== null && _m !== void 0 ? _m : undefined,
+            retryPlan: (_o = p.retryPlan) !== null && _o !== void 0 ? _o : undefined,
+            sandbox: (_p = p.sandbox) !== null && _p !== void 0 ? _p : undefined,
         };
         return this;
     }
@@ -68774,6 +69193,48 @@ class SubscriptionMetricsResponse extends ResponseBodyBase_1.ResponseBodyBase {
     }
 }
 exports.SubscriptionMetricsResponse = SubscriptionMetricsResponse;
+
+
+/***/ },
+
+/***/ "./src/ajax/Responses/TablePinsResponse.ts"
+/*!*************************************************!*\
+  !*** ./src/ajax/Responses/TablePinsResponse.ts ***!
+  \*************************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.TablePinsResponse = void 0;
+const ResponseBodyBase_1 = __webpack_require__(/*! ./ResponseBodyBase */ "./src/ajax/Responses/ResponseBodyBase.ts");
+class TablePinsResponse extends ResponseBodyBase_1.ResponseBodyBase {
+    constructor() {
+        super();
+        this.result = { ok: false, reason: null, message: null, listKey: null, objectIds: [], limit: 0 };
+    }
+    /** Explicit whitelist: a key the backend adds is dropped until it is named here. */
+    setResponseJSON(jsonString) {
+        var _a;
+        const parsed = JSON.parse(jsonString);
+        const text = (v) => (v == null || v === '' ? null : String(v));
+        this.result = {
+            ok: parsed.ok === true,
+            reason: text(parsed.reason),
+            message: text(parsed.message),
+            listKey: text(parsed.listKey),
+            objectIds: Array.isArray(parsed.objectIds)
+                ? parsed.objectIds.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)
+                : [],
+            limit: Number((_a = parsed.limit) !== null && _a !== void 0 ? _a : 0),
+        };
+        return this;
+    }
+    getClientReturnValue() {
+        return this.result;
+    }
+}
+exports.TablePinsResponse = TablePinsResponse;
 
 
 /***/ },
@@ -69413,15 +69874,35 @@ class CMMT {
             CMMT.globalHeaders[name] = value;
         }
     }
+    /** True only on test-portal.fluxpayments.com and test-payments.fluxpayments.com. */
+    static onTestSite() {
+        try {
+            return typeof window !== 'undefined'
+                && typeof window.location !== 'undefined' && window.location !== null
+                && CMMT.TEST_SITE_HOSTS.indexOf(window.location.hostname) !== -1;
+        }
+        catch (_a) {
+            return false;
+        }
+    }
+    static releaseTestBase(base) {
+        if (!CMMT.onTestSite())
+            return base;
+        for (const [prod, test] of CMMT.TEST_PORT_ORIGINS) {
+            if (base.indexOf(prod) === 0)
+                return test + base.substring(prod.length);
+        }
+        return base;
+    }
     static getPath(arg) {
         if (window && window.isReactNative) {
             return CMMT.BASE_URL.concat(arg).concat("ReactNative");
         }
-        return CMMT.BASE_URL.concat(arg).concat(this.isBrowser ? "Web" : "");
+        return CMMT.releaseTestBase(CMMT.BASE_URL).concat(arg).concat(this.isBrowser ? "Web" : "");
     }
     static getAIPath(arg) {
         // AI endpoints don't use the "Web" suffix
-        return CMMT.AI_BASE_URL.concat(arg);
+        return CMMT.releaseTestBase(CMMT.AI_BASE_URL).concat(arg);
     }
     static sendWsCommMessage(ws, req, res, secHandle, ...args) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -69634,7 +70115,7 @@ class CMMT {
                     headers: Object.assign(Object.assign(Object.assign({}, Object.fromEntries(hdrs.entries())), CMMT.globalHeaders), { 'Content-Type': 'application/json' }),
                     body: requestData
                 };
-                const response = yield fetch(env.AI_CONNECTION_ENDPOINT_PROD + arh.path, fetchOptions);
+                const response = yield fetch(CMMT.releaseTestBase(env.AI_CONNECTION_ENDPOINT_PROD) + arh.path, fetchOptions);
                 if (!response.ok) {
                     // A refused stream carries its reason in the body: the AI gate answers 403
                     // with {"error":"<a sentence written for the person>"} (admin-only, or a
@@ -69736,6 +70217,20 @@ CMMT.BASE_URL = env.API_CONNECTION_ENDPOINT_PROD;
 CMMT.AI_BASE_URL = env.AI_CONNECTION_ENDPOINT_PROD;
 CMMT.WEBSOCKET_BASE_URL = env.WEBSOCKET_CONNECTION_ENDPOINT_PROD;
 CMMT.isBrowser = typeof window !== 'undefined' && typeof window.document !== 'undefined';
+/**
+ * The two Flux test sites call the API on the load balancer's release test listeners
+ * (change ticket #147): REST on https://api.fluxpayments.com:8443 and the AI chat on
+ * https://ai.fluxpayments.com:8444. During a release those reach the waiting new version,
+ * outside one the live version. Exact page hostnames only, because the same bundle is
+ * served on production. Only the production origins are swapped, so a local build
+ * (localhost env.json), Node (no window) and React Native (no window.location) are
+ * untouched. The websocket is not moved.
+ */
+CMMT.TEST_SITE_HOSTS = ['test-portal.fluxpayments.com', 'test-payments.fluxpayments.com'];
+CMMT.TEST_PORT_ORIGINS = [
+    ['https://api.fluxpayments.com/', 'https://api.fluxpayments.com:8443/'],
+    ['https://ai.fluxpayments.com:444/', 'https://ai.fluxpayments.com:8444/'],
+];
 
 
 /***/ },
@@ -78819,6 +79314,7 @@ class Transaction extends FluxType_1.FluxType {
             consentRecurringAuthText: this.consentRecurringAuthText,
             consentDeviceFingerprint: this.consentDeviceFingerprint,
             consentCheckoutSessionId: this.consentCheckoutSessionId,
+            consentSaveCardAccepted: this.consentSaveCardAccepted,
             transactionType: this.transactionType,
             createdAt: this.createdAt,
             currency: this.currency,
@@ -80351,6 +80847,25 @@ class FluxComms {
         });
     }
     /**
+     * FLUX ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #76): email a
+     * NEW set-password link to a user who has not set a password yet (`resendLoginInvite` ->
+     * `resendLoginInviteWeb`). `macId` is the user's row on the business being viewed (run it
+     * under the admin's act-as header for that business); `merchantId` is a cross-check only.
+     * The link works for 7 days and replaces any earlier one. A refusal (already signed in,
+     * locked, another business's row...) arrives as a thrown error carrying the server's sentence.
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    resendLoginInvite(macId, merchantId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { ResendLoginInviteRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/ResendLoginInviteRequest */ "./src/ajax/Requests/ResendLoginInviteRequest.ts")));
+            const { ResendLoginInviteResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/ResendLoginInviteResponse */ "./src/ajax/Responses/ResendLoginInviteResponse.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(ResendLoginInviteRequest, ResendLoginInviteResponse, "resendLoginInvite", "POST", isolatedHandle, macId, merchantId);
+        });
+    }
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): amendment transactions
      * (`createAmendment` -> `createAmendmentWeb`, change ticket #55). `action: 'preview'` totals
      * the card fees booked on the viewed business's card payments between `from` and `to`;
@@ -80508,6 +81023,49 @@ class FluxComms {
             return lib_1.CMMT.fetch(ListTermsAcceptancesRequest, ListTermsAcceptancesResponse, "listTermsAcceptances", "POST", isolatedHandle);
         });
     }
+    /** Does the signed-in merchant still have to complete the PCI DSS self-assessment questionnaire
+     *  (SAQ A)? Permission-less server-side; scope is the session's merchant. `questionnaireJson`
+     *  arrives only when `required`. Off (never required) until the licensed questionnaire file is
+     *  installed server-side. Change ticket fluxpayments1/flux_container#102. */
+    getSaqStatus() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { GetSaqStatusRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/SaqRequests */ "./src/ajax/Requests/SaqRequests.ts")));
+            const { SaqStatusResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/SaqResponses */ "./src/ajax/Responses/SaqResponses.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(GetSaqStatusRequest, SaqStatusResponse, "getSaqStatus", "POST", isolatedHandle);
+        });
+    }
+    /** Record the completed, signed questionnaire. The server recomputes the questionnaire hash
+     *  and refuses a stale one; an unmet eligibility criterion or a blocking answer is refused with
+     *  the server's own message. */
+    submitSaq(opts) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { SubmitSaqRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/SaqRequests */ "./src/ajax/Requests/SaqRequests.ts")));
+            const { SaqStatusResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/SaqResponses */ "./src/ajax/Responses/SaqResponses.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(SubmitSaqRequest, SaqStatusResponse, "submitSaq", "POST", isolatedHandle, opts);
+        });
+    }
+    /** A signed link to a completed questionnaire PDF: the merchant's own (current one when no
+     *  `completionId`), or any completion for a platform admin. */
+    downloadSaq(opts) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { ManageSaqCompletionsRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/SaqRequests */ "./src/ajax/Requests/SaqRequests.ts")));
+            const { SaqCompletionsResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/SaqResponses */ "./src/ajax/Responses/SaqResponses.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(ManageSaqCompletionsRequest, SaqCompletionsResponse, "downloadSaq", "POST", isolatedHandle, { completionId: opts === null || opts === void 0 ? void 0 : opts.completionId });
+        });
+    }
+    /** PLATFORM ADMINS ONLY: every questionnaire completion (`list`), `askAgain` (void a merchant's
+     *  completions so the gate shows again) and `exempt` (stop asking a merchant until voided). */
+    manageSaqCompletions(opts) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { ManageSaqCompletionsRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/SaqRequests */ "./src/ajax/Requests/SaqRequests.ts")));
+            const { SaqCompletionsResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/SaqResponses */ "./src/ajax/Responses/SaqResponses.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(ManageSaqCompletionsRequest, SaqCompletionsResponse, "manageSaqCompletions", "POST", isolatedHandle, opts || { action: "list" });
+        });
+    }
     /**
      * Every merchant the signed-in LOGIN belongs to (one MAC = one membership), plus
      * `admin` (env-allowlisted platform admin) and `multiMerchant` (>= 2 memberships,
@@ -80618,6 +81176,40 @@ class FluxComms {
             return lib_1.CMMT.fetch(ForthMappingActionRequest, ForthClientDetailResponse, "getForthClientDetail", "POST", isolatedHandle, mappingId);
         });
     }
+    /**
+     * The cards saved through one card capture form, newest first, each with the customer it
+     * was saved under (change ticket fluxpayments1/flux_container#124). Backs the "Customers who
+     * saved a card" list on an open card form's page. Portal only: the server needs
+     * PAYMENT_METHOD:READ and ACCOUNT:READ and answers 403 with a sentence otherwise.
+     * `page` starts at 1; the server caps `pageSize` at 100.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    getCaptureFormCards(paymentLinkId_1) {
+        return __awaiter(this, arguments, void 0, function* (paymentLinkId, page = 1, pageSize = 25) {
+            const { GetCaptureFormCardsRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/GetCaptureFormCardsRequest */ "./src/ajax/Requests/GetCaptureFormCardsRequest.ts")));
+            const { GetCaptureFormCardsResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/GetCaptureFormCardsResponse */ "./src/ajax/Responses/GetCaptureFormCardsResponse.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(GetCaptureFormCardsRequest, GetCaptureFormCardsResponse, "getCaptureFormCards", "POST", isolatedHandle, paymentLinkId, page, pageSize);
+        });
+    }
+    /**
+     * Rows the signed-in person pinned to the top of one portal list (change ticket
+     * fluxpayments1/flux_container#138). `action` "list" answers that list's pinned record ids;
+     * "pin" / "unpin" change one and answer the list after it. Pins belong to the person at
+     * the business being viewed; the server never returns record data, only ids.
+     * A full list answers `ok: false` with a `message` to show.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    tablePins(action, listKey, objectId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { TablePinsRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/TablePinsRequest */ "./src/ajax/Requests/TablePinsRequest.ts")));
+            const { TablePinsResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/TablePinsResponse */ "./src/ajax/Responses/TablePinsResponse.ts")));
+            const isolatedHandle = this._securityHandle.clone ? this._securityHandle.clone() : this._securityHandle;
+            return lib_1.CMMT.fetch(TablePinsRequest, TablePinsResponse, "tablePins", "POST", isolatedHandle, action, listKey, objectId);
+        });
+    }
     /** Pause or un-pause auto-charging for a specific Forth client mapping. */
     pauseForthClient(mappingId, paused) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -80725,6 +81317,19 @@ class FluxComms {
     manageSubscription(subscriptionId, action, opts) {
         return __awaiter(this, void 0, void 0, function* () {
             return this.subscriptionCall("manageSubscription", Object.assign({ subscriptionId, action }, (opts || {})));
+        });
+    }
+    /**
+     * Subscription test tools, SANDBOX ACCOUNTS ONLY (the server refuses a live account and
+     * changes nothing). RENEW_NOW makes the next payment due now; RUN_RETRY_NOW makes the waiting
+     * retry of a failed payment due now; SET_OUTCOME with `outcome` ('APPROVE' or an issuer code
+     * such as '52', '51', 'R0') makes every later charge of this subscription decline with that
+     * code until 'APPROVE'. Nothing is charged by the call itself: the renewal and retry runs
+     * charge within a few minutes. Answers with the refreshed detail, a `note` and `sandbox`.
+     */
+    subscriptionSandbox(subscriptionId, action, outcome) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return this.subscriptionCall("subscriptionSandbox", { subscriptionId, action, outcome });
         });
     }
     // ------------------------------------------------------------------ webhooks
@@ -81946,14 +82551,74 @@ function fluxRemovePaymentMethod(fma, paymentMethodId) {
         }));
     });
 }
+/** How long the portal sign-out waits for the server before it signs out locally anyway. */
+const SIGN_OUT_SERVER_WAIT_MS = 3000;
 /**
- * Logout and clear all session data
- * Clears both localStorage (session credentials, auth token) and in-memory cache
+ * Asks the server to end this browser's portal session (endPortalSession ->
+ * endPortalSessionWeb, 2026-12-06, change ticket #127): the server deletes the session the
+ * httpOnly cookie names and its reply drops the cookie, so the stored credentials and the cookie
+ * stop working at once instead of at the 8-hour expiry.
+ *
+ * The security handle is built here, synchronously, from the stored credentials, so the request
+ * uses them even though fluxWebsiteLogout clears storage right after this returns. Resolves
+ * (never rejects) with true when the server confirmed it, false otherwise: nothing stored, no
+ * answer within SIGN_OUT_SERVER_WAIT_MS, a server without the endpoint, or any refusal.
+ */
+function endWebsiteSessionOnServer() {
+    try {
+        const creds = SessionStorage_1.SessionStorage.getSessionCredentials();
+        if (!creds.clientDecryptionKey || !creds.serverEncryptionKey || !creds.clientEncryptionKey
+            || !SessionStorage_1.SessionStorage.getAuthToken()) {
+            return Promise.resolve(false);
+        }
+        const handle = new WebsiteSecurityHandle_1.WebsiteSecurityHandle(creds.clientEncryptionKey, undefined, {
+            publicKey: creds.serverEncryptionKey,
+            privateKey: creds.clientDecryptionKey,
+        }, undefined, true // the stored session credential, read now
+        );
+        const signedOutKey = creds.clientDecryptionKey;
+        const call = (() => __awaiter(this, void 0, void 0, function* () {
+            try {
+                const { CMMT } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/lib/CMMT */ "./src/ajax/lib/CMMT.ts")));
+                const { EndPortalSessionRequest } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Requests/EndPortalSessionRequest */ "./src/ajax/Requests/EndPortalSessionRequest.ts")));
+                const { EndPortalSessionResponse } = yield Promise.resolve().then(() => __importStar(__webpack_require__(/*! ../ajax/Responses/EndPortalSessionResponse */ "./src/ajax/Responses/EndPortalSessionResponse.ts")));
+                const result = yield CMMT.fetch(EndPortalSessionRequest, EndPortalSessionResponse, "endPortalSession", "POST", handle);
+                return !!(result && result.ended);
+            }
+            catch (e) {
+                return false;
+            }
+            finally {
+                // Decoding the server's reply saves the credentials it carried back into storage, even
+                // when the reply arrives after the wait below. Clear them again whenever it lands, unless
+                // a new sign-in has stored its own since.
+                if (SessionStorage_1.SessionStorage.getSessionCredentials().clientDecryptionKey === signedOutKey) {
+                    SessionStorage_1.SessionStorage.clearSession();
+                }
+            }
+        }))();
+        const timeout = new Promise((resolve) => setTimeout(() => resolve(false), SIGN_OUT_SERVER_WAIT_MS));
+        return Promise.race([call, timeout]);
+    }
+    catch (e) {
+        return Promise.resolve(false);
+    }
+}
+/**
+ * Sign out of the portal.
+ *
+ * Since 2026-12-06 (change ticket #127) it first asks the server to end the session, then clears
+ * the browser: the websocket, the stored credentials and auth token, and the in-memory cache. The
+ * browser is cleared at once and whatever the server answers, so a caller that does not wait for
+ * the returned promise still signs out locally. A caller that waits (the portal does) gets the
+ * server's answer within a few seconds: true when the session was ended there.
  */
 function fluxWebsiteLogout() {
-    // Clear websocket connection
+    // Under way before anything local is cleared.
+    const ending = endWebsiteSessionOnServer();
     FluxSockets_1.FluxWebsockets.clearInstance();
     SessionStorage_1.SessionStorage.clearSession();
+    return ending;
 }
 
 
@@ -82540,6 +83205,9 @@ exports.Functions = {
     // setActAsMerchant above: absent from this object = absent from dist_web/lib.js.
     getCardCaptureForm: FluxEntry_1.getCardCaptureForm,
     capturePaymentMethod: FluxEntry_1.capturePaymentMethod,
+    // Portal sign-out (2026-12-06, change ticket #127): ends the session on the server, then
+    // clears the browser. Same tree-shaking rule as setActAsMerchant above.
+    fluxWebsiteLogout: FluxEntry_1.fluxWebsiteLogout,
     Subscription: FluxSockets_1.Subscription,
 };
 exports.FluxTypes = FluxTypesImport;
