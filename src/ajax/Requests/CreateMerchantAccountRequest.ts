@@ -1,4 +1,5 @@
 import { RequestBodyBase } from "./RequestBodyBase";
+import type { FeeScheduleTable } from "../Responses/GetTermsStatusResponse";
 
 /**
  * Everything the admin dashboard's "Create merchant" form sends.
@@ -51,6 +52,9 @@ export interface CreateMerchantAccountOpts {
     /** A SANDBOX merchant: the platform's test CyberSource account (IS_PROD_ENV false).
      *  The csMerchantId and P12 fields are ignored; the server uses its own. */
     sandbox?: boolean;
+    /** The business's VyaPay fee table, shown when it agrees to the terms in the portal
+     *  (change ticket #198). Absent = VyaPay's default table. */
+    feeSchedule?: FeeScheduleTable;
 }
 
 /**
@@ -100,6 +104,8 @@ export class CreateMerchantAccountRequest extends RequestBodyBase {
             acceptRounding: o.acceptRounding,
             acceptUnverifiedP12: o.acceptUnverifiedP12,
             sandbox: o.sandbox,
+            // Sent as a JSON string: the server checks it with its own fee-table parser.
+            feeSchedule: o.feeSchedule ? JSON.stringify(o.feeSchedule) : undefined,
         });
     }
 }

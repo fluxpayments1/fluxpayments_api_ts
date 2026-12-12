@@ -26,6 +26,10 @@ export interface CreateMerchantAccountResult {
     /** Whether the new merchant saves cards automatically, read off the row the server wrote.
      *  Undefined from a backend older than this field (never coerced to false). */
     autoSaveCards?: boolean;
+    /** Whether the fee table sent was saved (change ticket #198). False = the merchant was created
+     *  but its fees were not stored: it will see VyaPay's default table until set again.
+     *  Undefined when no table was sent, or from an older backend. */
+    feeScheduleSaved?: boolean;
 }
 
 export class CreateMerchantAccountResponse extends ResponseBodyBase {
@@ -49,6 +53,7 @@ export class CreateMerchantAccountResponse extends ResponseBodyBase {
             confirmMessage: p.confirmMessage ?? null,
             sandbox: !!p.sandbox,
             autoSaveCards: typeof p.autoSaveCards === 'boolean' ? p.autoSaveCards : undefined,
+            feeScheduleSaved: typeof p.feeScheduleSaved === 'boolean' ? p.feeScheduleSaved : undefined,
         };
         return this;
     }

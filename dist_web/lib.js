@@ -62687,6 +62687,8 @@ class AcceptTermsRequest extends RequestBodyBase_1.RequestBodyBase {
             signerTitle: o.signerTitle,
             signatureDataUrl: o.signatureDataUrl,
             agreementSha256: o.agreementSha256,
+            vyapayTermsSha256: o.vyapayTermsSha256,
+            feesSha256: o.feesSha256,
         });
     }
 }
@@ -63282,6 +63284,8 @@ class CreateMerchantAccountRequest extends RequestBodyBase_1.RequestBodyBase {
             acceptRounding: o.acceptRounding,
             acceptUnverifiedP12: o.acceptUnverifiedP12,
             sandbox: o.sandbox,
+            // Sent as a JSON string: the server checks it with its own fee-table parser.
+            feeSchedule: o.feeSchedule ? JSON.stringify(o.feeSchedule) : undefined,
         });
     }
 }
@@ -65345,7 +65349,7 @@ const RequestBodyBase_1 = __webpack_require__(/*! ./RequestBodyBase */ "./src/aj
  * Admin-only merchant application review
  * (reviewMerchantApplications -> reviewMerchantApplicationsWeb).
  *
- * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend".
+ * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend" | "fees".
  *
  * <p>Applications are by invitation only (2026-11-04): "invite" creates one for
  * {@code email} (or reuses the open one) and emails the link; "resend" emails
@@ -65384,6 +65388,7 @@ class ReviewMerchantApplicationsRequest extends RequestBodyBase_1.RequestBodyBas
         this.autoSaveCards = opts === null || opts === void 0 ? void 0 : opts.autoSaveCards;
         this.acceptRounding = opts === null || opts === void 0 ? void 0 : opts.acceptRounding;
         this.acceptUnverifiedP12 = opts === null || opts === void 0 ? void 0 : opts.acceptUnverifiedP12;
+        this.feeSchedule = opts === null || opts === void 0 ? void 0 : opts.feeSchedule;
         return this;
     }
     getRequestAsString() {
@@ -65410,6 +65415,8 @@ class ReviewMerchantApplicationsRequest extends RequestBodyBase_1.RequestBodyBas
             autoSaveCards: this.autoSaveCards,
             acceptRounding: this.acceptRounding,
             acceptUnverifiedP12: this.acceptUnverifiedP12,
+            // Sent as a JSON string: the server checks it with its own fee-table parser.
+            feeSchedule: this.feeSchedule ? JSON.stringify(this.feeSchedule) : undefined,
         });
     }
 }
@@ -66689,6 +66696,7 @@ class CreateMerchantAccountResponse extends ResponseBodyBase_1.ResponseBodyBase 
             confirmMessage: (_f = p.confirmMessage) !== null && _f !== void 0 ? _f : null,
             sandbox: !!p.sandbox,
             autoSaveCards: typeof p.autoSaveCards === 'boolean' ? p.autoSaveCards : undefined,
+            feeScheduleSaved: typeof p.feeScheduleSaved === 'boolean' ? p.feeScheduleSaved : undefined,
         };
         return this;
     }
@@ -67911,10 +67919,12 @@ class GetTermsStatusResponse extends ResponseBodyBase_1.ResponseBodyBase {
         this.result = {
             required: false, version: null, agreementSha256: null, agreementMarkdown: null,
             acceptedAt: null, acceptedBy: null, source: null,
+            vyapayTermsVersion: null, vyapayTermsSha256: null, vyapayTermsMarkdown: null,
+            vyapayFixedFees: [], fees: null, feesSha256: null,
         };
     }
     setResponseJSON(jsonString) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
         const p = JSON.parse(jsonString);
         this.result = {
             required: !!p.required,
@@ -67924,6 +67934,12 @@ class GetTermsStatusResponse extends ResponseBodyBase_1.ResponseBodyBase {
             acceptedAt: (_d = p.acceptedAt) !== null && _d !== void 0 ? _d : null,
             acceptedBy: (_e = p.acceptedBy) !== null && _e !== void 0 ? _e : null,
             source: (_f = p.source) !== null && _f !== void 0 ? _f : null,
+            vyapayTermsVersion: (_g = p.vyapayTermsVersion) !== null && _g !== void 0 ? _g : null,
+            vyapayTermsSha256: (_h = p.vyapayTermsSha256) !== null && _h !== void 0 ? _h : null,
+            vyapayTermsMarkdown: (_j = p.vyapayTermsMarkdown) !== null && _j !== void 0 ? _j : null,
+            vyapayFixedFees: Array.isArray(p.vyapayFixedFees) ? p.vyapayFixedFees : [],
+            fees: p.fees && Array.isArray(p.fees.groups) ? p.fees : null,
+            feesSha256: (_k = p.feesSha256) !== null && _k !== void 0 ? _k : null,
         };
         return this;
     }

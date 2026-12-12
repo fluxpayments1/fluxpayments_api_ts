@@ -4,8 +4,14 @@ export interface CreateMerchantAccountResult {
     macId: number | null;
     email: string | null;
     businessName: string | null;
-    /** Whether the set-your-password invite was actually sent. The merchant exists either way. */
+    /** Whether the welcome email was actually sent. The merchant exists either way. */
     inviteEmailSent: boolean;
+    /**
+     * True when the owner's email already had a Flux login: they were emailed an "added to this
+     * business" note and sign in with their existing password, so there is no set-password link
+     * (change ticket #76 - the done screen said there was).
+     */
+    attachedExistingLogin: boolean;
     /**
      * Which acknowledgement the create is waiting on, as a STABLE CODE, or
      * null when nothing needs confirming. Arrives on a 200 because a non-2xx
@@ -19,6 +25,10 @@ export interface CreateMerchantAccountResult {
     /** Whether the new merchant saves cards automatically, read off the row the server wrote.
      *  Undefined from a backend older than this field (never coerced to false). */
     autoSaveCards?: boolean;
+    /** Whether the fee table sent was saved (change ticket #198). False = the merchant was created
+     *  but its fees were not stored: it will see VyaPay's default table until set again.
+     *  Undefined when no table was sent, or from an older backend. */
+    feeScheduleSaved?: boolean;
 }
 export declare class CreateMerchantAccountResponse extends ResponseBodyBase {
     private result;

@@ -1,4 +1,5 @@
 import { RequestBodyBase } from "./RequestBodyBase";
+import type { FeeScheduleTable } from "../Responses/GetTermsStatusResponse";
 export interface ReviewMerchantApplicationsOpts {
     /** Required for "get", "decide" and "packet". */
     applicationId?: number;
@@ -37,12 +38,18 @@ export interface ReviewMerchantApplicationsOpts {
     acceptRounding?: boolean;
     /** Go ahead although no .p12 could be read to check the password against. */
     acceptUnverifiedP12?: boolean;
+    /**
+     * The business's VyaPay fee table (change ticket #198). On "invite": optional, absent keeps
+     * what the application has (VyaPay's default table when never set). On "fees": required, sets
+     * the table on an open application that is not signed yet.
+     */
+    feeSchedule?: FeeScheduleTable;
 }
 /**
  * Admin-only merchant application review
  * (reviewMerchantApplications -> reviewMerchantApplicationsWeb).
  *
- * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend".
+ * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend" | "fees".
  *
  * <p>Applications are by invitation only (2026-11-04): "invite" creates one for
  * {@code email} (or reuses the open one) and emails the link; "resend" emails
@@ -79,6 +86,7 @@ export declare class ReviewMerchantApplicationsRequest extends RequestBodyBase {
     private autoSaveCards?;
     private acceptRounding?;
     private acceptUnverifiedP12?;
+    private feeSchedule?;
     constructor();
     loadClientData(action: string, opts?: ReviewMerchantApplicationsOpts): this;
     getRequestAsString(): string;
