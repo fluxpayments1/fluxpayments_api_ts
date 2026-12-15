@@ -736,6 +736,10 @@ existing amendments, transactionId, uniqueId, feeAdjustment). `feeAdjustment` is
 
 The action union is `'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES'` (`opts.date` optional for the stop). Type-only: the prebuilt `dist_web/lib.js` passes the string through unchanged, so the portal's button works on the current bundle. The integration API twin is `POST /v2/recurring-transactions/{id}/stop-retries` (no SDK method; a plain REST call with the API key).
 
+## `manageSubscription` gained `CHANGE_PRICE` + the detail's `priceHistory` (2026-12-15 — change ticket #226, root §10.83)
+
+`manageSubscription(id, 'CHANGE_PRICE', { price, note })` — the price per billing period before tax (number or string) and the required note. `SubscriptionDetailResponse` whitelists `priceHistory` (`SubscriptionPriceChange[]`: changedAt, previousPrice, newPrice, nextChargeAmount, effectiveFrom, note, addendumId). Needs the `dist_web/lib.js` rebuild for `priceHistory` to reach the portal; the action string itself passes through an older bundle.
+
 ## `subscriptionSandbox` + the detail's `retryPlan` and `sandbox` (2026-12-06 — change ticket #125)
 
 `Flux.subscriptionSandbox(subscriptionId, 'RENEW_NOW' | 'RUN_RETRY_NOW' | 'SET_OUTCOME', outcome?)` → `subscriptionSandboxWeb` in the browser (the shared `subscriptionCall`, endpoint string without `Web`); answers the refreshed subscription detail + `note`. Sandbox merchants only — the server answers 403 on a live account. `SubscriptionDetailResponse.ts` now carries `retryPlan` and `sandbox` (`SubscriptionSandboxState`: `outcome`, `outcomes[{code, amount, label, retried, whatHappens}]`, `renewNow` / `renewNowBlockedReason`, `runRetryNow`, `cardRetryAttemptsLast30Days` / `cardRetryLimit`). **`setResponseJSON` is a whitelist, so before this the portal's "Retry plan" card (2026-10-21) never received `retryPlan` — the note there saying it "rides the raw JSON" was wrong.** Needs the `dist_web/lib.js` rebuild + an `ng serve` restart. API twin: `POST /v2/recurring-transactions/{id}/sandbox` (no SDK method for server use).
