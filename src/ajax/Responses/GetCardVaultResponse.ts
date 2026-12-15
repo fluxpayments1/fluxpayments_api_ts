@@ -113,6 +113,8 @@ export interface CardVaultCard {
     linksCharging: CardVaultChargingLink[];
     otherRows: CardVaultOtherRow[];
     forthClients: CardVaultForthClient[];
+    /** Sections this viewer may not see (their list is then empty): 'charges', 'subscriptions', 'linksCharging', 'forthClients'. */
+    hiddenSections: string[];
 }
 
 /** getCardVaultWeb: a page of the business's saved cards ("list"), or one card ("get"). */
@@ -250,6 +252,7 @@ export class GetCardVaultResponse extends ResponseBodyBase {
                     title: String(f.title ?? ''),
                     billsThisCard: f.billsThisCard === true,
                 })),
+                hiddenSections: list(c.hiddenSections, (h: any): string => String(h)),
             } : null,
         };
         return this;
