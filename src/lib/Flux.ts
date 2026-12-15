@@ -1015,6 +1015,42 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * The card vault (change ticket fluxpayments1/flux_container#225): every saved card of the
+     * business ({@code action: "list"}, newest first, with search and paging) or one card with
+     * where it came from and what it has been used for ({@code action: "get", id}). Portal only;
+     * needs "see saved cards" and "see customers". Never returns card numbers, tokens or the
+     * consent IP and browser.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async getCardVault(opts: import("../ajax/Requests/GetCardVaultRequest").CardVaultOptions = {}): Promise<import("../ajax/Responses/GetCardVaultResponse").CardVault> {
+        const { GetCardVaultRequest } = await import("../ajax/Requests/GetCardVaultRequest");
+        const { GetCardVaultResponse } = await import("../ajax/Responses/GetCardVaultResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetCardVaultResponse").CardVault, typeof GetCardVaultRequest.prototype, typeof GetCardVaultResponse.prototype>(
+            GetCardVaultRequest, GetCardVaultResponse, "getCardVault", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
+     * How one record was created (change ticket fluxpayments1/flux_container#225): who created it,
+     * through what, and the records it came from. Labels are written by the server for the
+     * signed-in viewer. Portal only; needs the record's own "see" permission.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async getRecordOrigin(objectType: string, id: number): Promise<import("../ajax/Responses/GetRecordOriginResponse").RecordOrigin> {
+        const { GetRecordOriginRequest } = await import("../ajax/Requests/GetRecordOriginRequest");
+        const { GetRecordOriginResponse } = await import("../ajax/Responses/GetRecordOriginResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetRecordOriginResponse").RecordOrigin, typeof GetRecordOriginRequest.prototype, typeof GetRecordOriginResponse.prototype>(
+            GetRecordOriginRequest, GetRecordOriginResponse, "getRecordOrigin", "POST", isolatedHandle,
+            objectType, id
+        );
+    }
+
+    /**
      * Rows the signed-in person pinned to the top of one portal list (change ticket
      * fluxpayments1/flux_container#138). `action` "list" answers that list's pinned record ids;
      * "pin" / "unpin" change one and answer the list after it. Pins belong to the person at
