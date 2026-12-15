@@ -12,9 +12,16 @@ export class Discount extends FluxType implements IDiscount {
             objectType: this.objectType,
             name: this.name,
             amount: this.amount,
-            discountType: this.discountType
+            discountType: this.discountType,
+            // Change ticket #224: which payments of a subscription or payment plan it covers.
+            ...(this.duration !== undefined ? { duration: this.duration } : {}),
+            ...(this.durationPayments !== undefined ? { durationPayments: this.durationPayments } : {})
         };
     }
+
+    /** FIRST_PAYMENT (or unset) = the checkout payment only; PAYMENTS = the first durationPayments; EVERY_PAYMENT. */
+    duration?: 'FIRST_PAYMENT' | 'PAYMENTS' | 'EVERY_PAYMENT' | null;
+    durationPayments?: number | null;
 
     uniqueId: string;
     id: number;
