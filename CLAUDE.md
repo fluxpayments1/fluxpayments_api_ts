@@ -835,7 +835,7 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal's `TablePinsService`
   feature-detects `typeof f.tablePins` and shows no pin column until then.
 
-## `setMerchantLimits` (2026-12-14, change ticket #219 — root CLAUDE.md §10.79)
+## `setMerchantLimits` (2026-12-14, change ticket #219 — root CLAUDE.md §10.80)
 
 - `Flux.setMerchantLimits(merchantId, dailyAuthLimit?, requestLimitMultiplier?)` → `setMerchantLimitsWeb`
   (endpoint string `setMerchantLimits`, no `Web`; instance method). Flux admins only, act-as targeted, so
