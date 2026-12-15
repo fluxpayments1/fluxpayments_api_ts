@@ -849,3 +849,20 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
 - `PartnerMerchantRow` gained optional `dailyAuthLimit`, `effectiveDailyAuthLimit`,
   `requestLimitMultiplier` (passed through, undefined from an older backend).
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart.
+
+## Card vault and record origin (2026-12-15, change ticket #225 — root CLAUDE.md §10.84)
+
+Two instance methods (portal only; endpoint strings without `Web`; no `Functions` registration):
+- `Flux.getCardVault(opts: CardVaultOptions = {})` → `getCardVaultWeb`. `GetCardVaultRequest` sends
+  `{action ("list" default | "get"), id, page, pageSize, search, includeRemoved (true only when true)}`.
+  `GetCardVaultResponse` is a whitelist: `CardVault {action, total, page, pageSize, cards: CardVaultRow[],
+  card: CardVaultCard}` with `CardStoredFrom {kind, label, inferred, link, terminal, transaction}`,
+  `CardVaultCharge`, `CardVaultSubscription`, `CardVaultChargingLink`, `CardVaultOtherRow`,
+  `CardVaultForthClient`.
+- `Flux.getRecordOrigin(objectType, id)` → `getRecordOriginWeb`. `GetRecordOriginResponse` whitelist:
+  `RecordOrigin {objectType, id, createdAt, createdBy {kind, label}, through {kind, label}, sources
+  [{type, id, title}], recorded, inferred, notRecorded, notRecordedLabel}`.
+- A refusal is a non-200 thrown by `CMMT.fetch` with `status` (403 = a missing permission, 404 = not
+  this business's record) and the server's sentence as the message.
+- Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects both. Checked
+  with `tsc --noEmit`.
