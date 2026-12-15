@@ -1163,11 +1163,13 @@ export class FluxComms<A extends SecurityHandler> {
      * (date yyyy-MM-dd), CHANGE_CARD (paymentMethodOnFileId), SEND_CARD_FORM (emails the
      * customer a card form; the card they save becomes this subscription's card) or
      * STOP_RETRIES (stop retrying the failed payment: it is written off and the subscription
-     * goes back on schedule, with the next payment on `date` when given). Answers with the
+     * goes back on schedule, with the next payment on `date` when given) or CHANGE_PRICE (a
+     * subscription plan's price per billing period before tax, `price`, with a required `note`
+     * saying why; it applies from the next renewal and nothing is charged now). Answers with the
      * refreshed detail plus a plain-words `note`.
      */
-    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES',
-                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number }) {
+    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES' | 'CHANGE_PRICE',
+                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number; price?: number | string; note?: string }) {
         return this.subscriptionCall("manageSubscription", { subscriptionId, action, ...(opts || {}) });
     }
 

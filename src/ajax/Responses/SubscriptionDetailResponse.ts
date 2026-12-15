@@ -28,6 +28,21 @@ export interface SubscriptionDetailResult {
      * tool can run now), `renewNowBlockedReason`, `cardRetryAttemptsLast30Days`, `cardRetryLimit`.
      */
     sandbox?: SubscriptionSandboxState;
+    /**
+     * The subscription's price changes, newest first: changedAt, previousPrice, newPrice,
+     * nextChargeAmount, effectiveFrom, note (the merchant's reason). Empty when never changed.
+     */
+    priceHistory?: SubscriptionPriceChange[];
+}
+
+export interface SubscriptionPriceChange {
+    changedAt?: string | null;
+    previousPrice?: string | null;
+    newPrice?: string | null;
+    nextChargeAmount?: string | null;
+    effectiveFrom?: string | null;
+    note?: string | null;
+    addendumId?: number | null;
 }
 
 export interface SubscriptionSandboxOutcome {
@@ -75,6 +90,7 @@ export class SubscriptionDetailResponse extends ResponseBodyBase {
             cardForm: p.cardForm ?? undefined,
             retryPlan: p.retryPlan ?? undefined,
             sandbox: p.sandbox ?? undefined,
+            priceHistory: p.priceHistory ?? undefined,
         };
         return this;
     }
