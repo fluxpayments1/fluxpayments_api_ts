@@ -671,6 +671,25 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #219): set a
+     * business's daily card authorization cap and/or request-budget multiplier
+     * (`setMerchantLimits` -> `setMerchantLimitsWeb`). Same act-as targeting as
+     * `setMerchantAiEnabled`. Pass undefined for the limit you are not changing;
+     * `dailyAuthLimit` 0 = back to the default, `requestLimitMultiplier` 1 = default, 0 = none.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async setMerchantLimits(merchantId: number, dailyAuthLimit?: number, requestLimitMultiplier?: number): Promise<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult> {
+        const { SetMerchantLimitsRequest } = await import("../ajax/Requests/SetMerchantLimitsRequest");
+        const { SetMerchantLimitsResponse } = await import("../ajax/Responses/SetMerchantLimitsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult, typeof SetMerchantLimitsRequest.prototype, typeof SetMerchantLimitsResponse.prototype>(
+            SetMerchantLimitsRequest, SetMerchantLimitsResponse, "setMerchantLimits", "POST", isolatedHandle,
+            merchantId, dailyAuthLimit, requestLimitMultiplier
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): turn Apple Pay and/or
      * Google Pay on the payment page on or off for a business (`setMerchantWallets` ->
      * `setMerchantWalletsWeb`). Same act-as targeting as `setMerchantAiEnabled`; pass undefined

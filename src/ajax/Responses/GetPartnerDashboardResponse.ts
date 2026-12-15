@@ -14,6 +14,14 @@ export interface PartnerMerchantRow {
     /** Apple Pay / Google Pay on the payment page (2026-10-30). Absent on an older backend = off. */
     applePayEnabled: boolean;
     googlePayEnabled: boolean;
+    /**
+     * Limits (change ticket #219). Stored daily card authorization override (null = default),
+     * the cap that applies (null = sandbox, no cap), request-budget multiplier (null = 1,
+     * 0 = none). All absent on an older backend.
+     */
+    dailyAuthLimit?: number | null;
+    effectiveDailyAuthLimit?: number | null;
+    requestLimitMultiplier?: number | null;
 }
 
 export interface PartnerFeedRow {

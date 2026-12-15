@@ -834,3 +834,14 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
   (`LIST_FULL` / `PERSON_FULL`) and `message`; an error is a non-200 thrown by `CMMT.fetch`.
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal's `TablePinsService`
   feature-detects `typeof f.tablePins` and shows no pin column until then.
+
+## `setMerchantLimits` (2026-12-14, change ticket #219 — root CLAUDE.md §10.79)
+
+- `Flux.setMerchantLimits(merchantId, dailyAuthLimit?, requestLimitMultiplier?)` → `setMerchantLimitsWeb`
+  (endpoint string `setMerchantLimits`, no `Web`; instance method). Flux admins only, act-as targeted, so
+  the portal wraps it in `runAsMerchant`. `SetMerchantLimitsRequest` sends only the keys that are set
+  (daily 0 = the default, multiplier 1 = normal, 0 = no request limits); `SetMerchantLimitsResult` =
+  `{ok, merchantId, dailyAuthLimit, effectiveDailyAuthLimit, requestLimitMultiplier}` (numbers or null).
+- `PartnerMerchantRow` gained optional `dailyAuthLimit`, `effectiveDailyAuthLimit`,
+  `requestLimitMultiplier` (passed through, undefined from an older backend).
+- Needs the `dist_web/lib.js` rebuild + an `ng serve` restart.
