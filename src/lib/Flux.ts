@@ -709,6 +709,24 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * FLUX ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #232): turn crypto
+     * on or off for a business (`setMerchantCryptoEnabled` -> `setMerchantCryptoEnabledWeb`). Same
+     * act-as targeting as `setMerchantWallets`. Off (the default for every business) hides the
+     * portal's Crypto menu and settings and the server refuses crypto for that business.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async setMerchantCryptoEnabled(merchantId: number, cryptoEnabled: boolean): Promise<import("../ajax/Responses/SetMerchantCryptoEnabledResponse").SetMerchantCryptoEnabledResult> {
+        const { SetMerchantCryptoEnabledRequest } = await import("../ajax/Requests/SetMerchantCryptoEnabledRequest");
+        const { SetMerchantCryptoEnabledResponse } = await import("../ajax/Responses/SetMerchantCryptoEnabledResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SetMerchantCryptoEnabledResponse").SetMerchantCryptoEnabledResult, typeof SetMerchantCryptoEnabledRequest.prototype, typeof SetMerchantCryptoEnabledResponse.prototype>(
+            SetMerchantCryptoEnabledRequest, SetMerchantCryptoEnabledResponse, "setMerchantCryptoEnabled", "POST", isolatedHandle,
+            merchantId, cryptoEnabled
+        );
+    }
+
+    /**
      * The merchant's Flux policy pages (Terms, Refund and Cancellation, Privacy) as any user of
      * the business sees them (`getMerchantPolicyPages` -> `getMerchantPolicyPagesWeb`, no
      * parameters, permission-less server-side): whether they are on, their public addresses,
