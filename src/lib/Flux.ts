@@ -671,6 +671,25 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #219): set a
+     * business's daily card authorization cap and/or request-budget multiplier
+     * (`setMerchantLimits` -> `setMerchantLimitsWeb`). Same act-as targeting as
+     * `setMerchantAiEnabled`. Pass undefined for the limit you are not changing;
+     * `dailyAuthLimit` 0 = back to the default, `requestLimitMultiplier` 1 = default, 0 = none.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async setMerchantLimits(merchantId: number, dailyAuthLimit?: number, requestLimitMultiplier?: number): Promise<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult> {
+        const { SetMerchantLimitsRequest } = await import("../ajax/Requests/SetMerchantLimitsRequest");
+        const { SetMerchantLimitsResponse } = await import("../ajax/Responses/SetMerchantLimitsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult, typeof SetMerchantLimitsRequest.prototype, typeof SetMerchantLimitsResponse.prototype>(
+            SetMerchantLimitsRequest, SetMerchantLimitsResponse, "setMerchantLimits", "POST", isolatedHandle,
+            merchantId, dailyAuthLimit, requestLimitMultiplier
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): turn Apple Pay and/or
      * Google Pay on the payment page on or off for a business (`setMerchantWallets` ->
      * `setMerchantWalletsWeb`). Same act-as targeting as `setMerchantAiEnabled`; pass undefined
@@ -996,6 +1015,42 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * The card vault (change ticket fluxpayments1/flux_container#225): every saved card of the
+     * business ({@code action: "list"}, newest first, with search and paging) or one card with
+     * where it came from and what it has been used for ({@code action: "get", id}). Portal only;
+     * needs "see saved cards" and "see customers". Never returns card numbers, tokens or the
+     * consent IP and browser.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async getCardVault(opts: import("../ajax/Requests/GetCardVaultRequest").CardVaultOptions = {}): Promise<import("../ajax/Responses/GetCardVaultResponse").CardVault> {
+        const { GetCardVaultRequest } = await import("../ajax/Requests/GetCardVaultRequest");
+        const { GetCardVaultResponse } = await import("../ajax/Responses/GetCardVaultResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetCardVaultResponse").CardVault, typeof GetCardVaultRequest.prototype, typeof GetCardVaultResponse.prototype>(
+            GetCardVaultRequest, GetCardVaultResponse, "getCardVault", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
+     * How one record was created (change ticket fluxpayments1/flux_container#225): who created it,
+     * through what, and the records it came from. Labels are written by the server for the
+     * signed-in viewer. Portal only; needs the record's own "see" permission.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async getRecordOrigin(objectType: string, id: number): Promise<import("../ajax/Responses/GetRecordOriginResponse").RecordOrigin> {
+        const { GetRecordOriginRequest } = await import("../ajax/Requests/GetRecordOriginRequest");
+        const { GetRecordOriginResponse } = await import("../ajax/Responses/GetRecordOriginResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetRecordOriginResponse").RecordOrigin, typeof GetRecordOriginRequest.prototype, typeof GetRecordOriginResponse.prototype>(
+            GetRecordOriginRequest, GetRecordOriginResponse, "getRecordOrigin", "POST", isolatedHandle,
+            objectType, id
+        );
+    }
+
+    /**
      * Rows the signed-in person pinned to the top of one portal list (change ticket
      * fluxpayments1/flux_container#138). `action` "list" answers that list's pinned record ids;
      * "pin" / "unpin" change one and answer the list after it. Pins belong to the person at
@@ -1144,11 +1199,13 @@ export class FluxComms<A extends SecurityHandler> {
      * (date yyyy-MM-dd), CHANGE_CARD (paymentMethodOnFileId), SEND_CARD_FORM (emails the
      * customer a card form; the card they save becomes this subscription's card) or
      * STOP_RETRIES (stop retrying the failed payment: it is written off and the subscription
-     * goes back on schedule, with the next payment on `date` when given). Answers with the
+     * goes back on schedule, with the next payment on `date` when given) or CHANGE_PRICE (a
+     * subscription plan's price per billing period before tax, `price`, with a required `note`
+     * saying why; it applies from the next renewal and nothing is charged now). Answers with the
      * refreshed detail plus a plain-words `note`.
      */
-    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES',
-                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number }) {
+    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES' | 'CHANGE_PRICE',
+                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number; price?: number | string; note?: string }) {
         return this.subscriptionCall("manageSubscription", { subscriptionId, action, ...(opts || {}) });
     }
 
