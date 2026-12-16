@@ -1041,6 +1041,41 @@ export class FluxComms<A extends SecurityHandler> {
      *
      * Endpoint string omits "Web" — CMMT appends it in the browser.
      */
+    /**
+     * Card imports (change ticket fluxpayments1/flux_container#243): import forms that take a
+     * PGP-encrypted card file from Stripe. `{action: "create" | "list" | "get" | "items" | "cancel"
+     * | "linkKey", ...}` (see CardImportOptions). Portal only. "create" needs the business's card
+     * import switch on and payment-link create permission; "linkKey" is for Flux admins.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async cardImport(opts: import("../ajax/Requests/CardImportRequest").CardImportOptions): Promise<any> {
+        const { CardImportRequest } = await import("../ajax/Requests/CardImportRequest");
+        const { CardImportResponse } = await import("../ajax/Responses/CardImportResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<any, typeof CardImportRequest.prototype, typeof CardImportResponse.prototype>(
+            CardImportRequest, CardImportResponse, "cardImport", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
+     * FLUX ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #243): turn card
+     * imports on or off for a business (`setMerchantCardImportEnabledWeb`). Act-as targeted like
+     * `setMerchantWallets`. Off hides the Card imports menu, refuses new forms and uploads.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async setMerchantCardImportEnabled(merchantId: number, cardImportEnabled: boolean): Promise<import("../ajax/Responses/SetMerchantCardImportEnabledResponse").SetMerchantCardImportEnabledResult> {
+        const { SetMerchantCardImportEnabledRequest } = await import("../ajax/Requests/SetMerchantCardImportEnabledRequest");
+        const { SetMerchantCardImportEnabledResponse } = await import("../ajax/Responses/SetMerchantCardImportEnabledResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SetMerchantCardImportEnabledResponse").SetMerchantCardImportEnabledResult, typeof SetMerchantCardImportEnabledRequest.prototype, typeof SetMerchantCardImportEnabledResponse.prototype>(
+            SetMerchantCardImportEnabledRequest, SetMerchantCardImportEnabledResponse, "setMerchantCardImportEnabled", "POST", isolatedHandle,
+            merchantId, cardImportEnabled
+        );
+    }
+
     public async getCardVault(opts: import("../ajax/Requests/GetCardVaultRequest").CardVaultOptions = {}): Promise<import("../ajax/Responses/GetCardVaultResponse").CardVault> {
         const { GetCardVaultRequest } = await import("../ajax/Requests/GetCardVaultRequest");
         const { GetCardVaultResponse } = await import("../ajax/Responses/GetCardVaultResponse");
