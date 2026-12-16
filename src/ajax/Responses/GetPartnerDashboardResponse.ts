@@ -14,6 +14,8 @@ export interface PartnerMerchantRow {
     /** Apple Pay / Google Pay on the payment page (2026-10-30). Absent on an older backend = off. */
     applePayEnabled: boolean;
     googlePayEnabled: boolean;
+    /** Crypto for the business (change ticket #232). Absent on an older backend = off. */
+    cryptoEnabled: boolean;
     /**
      * Limits (change ticket #219). Stored daily card authorization override (null = default),
      * the cap that applies (null = sandbox, no cap), request-budget multiplier (null = 1,
@@ -108,7 +110,7 @@ export class GetPartnerDashboardResponse extends ResponseBodyBase {
             totalMerchantCount: p.totalMerchantCount || 0,
             newCustomerCount: p.newCustomerCount || 0,
             pendingAchCount: p.pendingAchCount || 0,
-            merchants: (p.merchants || []).map((r: any) => ({ ...r, aiEnabled: r?.aiEnabled !== false, threeDsEnabled: r?.threeDsEnabled === true, applePayEnabled: r?.applePayEnabled === true, googlePayEnabled: r?.googlePayEnabled === true })),
+            merchants: (p.merchants || []).map((r: any) => ({ ...r, aiEnabled: r?.aiEnabled !== false, threeDsEnabled: r?.threeDsEnabled === true, applePayEnabled: r?.applePayEnabled === true, googlePayEnabled: r?.googlePayEnabled === true, cryptoEnabled: r?.cryptoEnabled === true })),
             recentTransactions: p.recentTransactions || [],
             recentAuths: p.recentAuths || [],
             forthEvents: p.forthEvents || [],
