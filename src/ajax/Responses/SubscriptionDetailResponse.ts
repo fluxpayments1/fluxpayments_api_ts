@@ -33,12 +33,40 @@ export interface SubscriptionDetailResult {
      * nextChargeAmount, effectiveFrom, note (the merchant's reason). Empty when never changed.
      */
     priceHistory?: SubscriptionPriceChange[];
+    /**
+     * The subscription's tax changes, newest first (change ticket #246). Empty when never changed.
+     * The subscription itself carries pricePerPeriod, taxPerPeriod, taxRate (percent),
+     * taxEnteredAs ('RATE' | 'AMOUNT' | 'NONE') and taxRatesId.
+     */
+    taxHistory?: SubscriptionTaxChange[];
 }
 
 export interface SubscriptionPriceChange {
     changedAt?: string | null;
     previousPrice?: string | null;
     newPrice?: string | null;
+    nextChargeAmount?: string | null;
+    effectiveFrom?: string | null;
+    note?: string | null;
+    addendumId?: number | null;
+    /** The tax with the change (#246); only on changes made since. */
+    previousTax?: string | null;
+    newTax?: string | null;
+    newTaxRate?: string | null;
+    taxEnteredAs?: string | null;
+}
+
+export interface SubscriptionTaxChange {
+    changedAt?: string | null;
+    previousTax?: string | null;
+    previousTaxRate?: string | null;
+    previousTaxEnteredAs?: string | null;
+    newTax?: string | null;
+    newTaxRate?: string | null;
+    newTaxEnteredAs?: string | null;
+    /** The saved rate's name when a saved rate was chosen. */
+    taxRateName?: string | null;
+    pricePerPeriod?: string | null;
     nextChargeAmount?: string | null;
     effectiveFrom?: string | null;
     note?: string | null;
@@ -91,6 +119,7 @@ export class SubscriptionDetailResponse extends ResponseBodyBase {
             retryPlan: p.retryPlan ?? undefined,
             sandbox: p.sandbox ?? undefined,
             priceHistory: p.priceHistory ?? undefined,
+            taxHistory: p.taxHistory ?? undefined,
         };
         return this;
     }

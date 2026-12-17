@@ -11,6 +11,8 @@ export interface InvoicePreviewProduct {
     /** This line's tax rate (overrides the product's own), or a fixed tax amount instead. */
     taxRatesId?: number;
     fixedTaxAmount?: number;
+    /** Or a rate typed for the line, a percent (change ticket #246). */
+    taxRate?: number;
 }
 
 export interface InvoicePreviewParams {
@@ -68,7 +70,8 @@ export class InvoicePreviewRequest extends RequestBodyBase {
                 memo: p.memo,
                 discountId: p.discountId,
                 taxRatesId: p.taxRatesId,
-                fixedTaxAmount: p.fixedTaxAmount
+                fixedTaxAmount: p.fixedTaxAmount,
+                taxRate: p.taxRate
             })),
             taxRate: this.params?.taxRate,
             fixedTaxAmount: this.params?.fixedTaxAmount,
