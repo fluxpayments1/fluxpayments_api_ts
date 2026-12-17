@@ -41,6 +41,8 @@ export interface IPaymentLink {
     reauthMaxAttempts?: number;
     taxRatesId: number;
     fixedTaxAmount?: number;
+    /** An invoice-wide rate typed as a percent (8.25), instead of a saved rate (change ticket #246). */
+    taxRate?: number;
     discountId?: number;
     discountAmount?: number;
     discountName?: string;

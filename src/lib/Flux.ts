@@ -632,6 +632,47 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * Portal only (change ticket #247): every active API key of the business being viewed, each
+     * with its allowed IP list (empty = the key works from any address) and the addresses it was
+     * used from lately, plus `yourIp` (this browser's address as the server sees it) and the
+     * limits (`maxEntries`, widest ranges). `getApiKeyAllowedIps` -> `getApiKeyAllowedIpsWeb`
+     * (USER:READ).
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async getApiKeyAllowedIps(): Promise<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult> {
+        const { ApiKeyAllowedIpsRequest } = await import("../ajax/Requests/ApiKeyAllowedIpsRequest");
+        const { ApiKeyAllowedIpsResponse } = await import("../ajax/Responses/ApiKeyAllowedIpsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult, typeof ApiKeyAllowedIpsRequest.prototype, typeof ApiKeyAllowedIpsResponse.prototype>(
+            ApiKeyAllowedIpsRequest, ApiKeyAllowedIpsResponse, "getApiKeyAllowedIps", "POST", isolatedHandle
+        );
+    }
+
+    /**
+     * Portal only (change ticket #247): replace one API key's allowed IP list with `allowedIps`
+     * (IPv4 / IPv6 addresses or CIDR ranges, at most `maxEntries`; an empty array removes the
+     * restriction). After this a call made with the key from any other address is refused with
+     * 403. The server checks every entry; a bad one arrives as a thrown error naming it.
+     * `updateApiKeyAllowedIps` -> `updateApiKeyAllowedIpsWeb` (USER:CREATE). Warn the user
+     * BEFORE calling this when the new list leaves out `yourIp` or an address the key is used
+     * from: the server does not ask.
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async updateApiKeyAllowedIps(macId: number, allowedIps: string[]): Promise<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult> {
+        const { ApiKeyAllowedIpsRequest } = await import("../ajax/Requests/ApiKeyAllowedIpsRequest");
+        const { ApiKeyAllowedIpsResponse } = await import("../ajax/Responses/ApiKeyAllowedIpsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult, typeof ApiKeyAllowedIpsRequest.prototype, typeof ApiKeyAllowedIpsResponse.prototype>(
+            ApiKeyAllowedIpsRequest, ApiKeyAllowedIpsResponse, "updateApiKeyAllowedIps", "POST", isolatedHandle,
+            macId, allowedIps
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): amendment transactions
      * (`createAmendment` -> `createAmendmentWeb`, change ticket #55). `action: 'preview'` totals
      * the card fees booked on the viewed business's card payments between `from` and `to`;
@@ -1034,13 +1075,49 @@ export class FluxComms<A extends SecurityHandler> {
 
     /**
      * The card vault (change ticket fluxpayments1/flux_container#225): every saved card of the
-     * business ({@code action: "list"}, newest first, with search and paging) or one card with
+     * business ({@code action: "list"}, newest first, with search and paging; since #244 also sorted
+     * by expiry and narrowed to cards expiring soon or expired) or one card with
      * where it came from and what it has been used for ({@code action: "get", id}). Portal only;
      * needs "see saved cards" and "see customers". Never returns card numbers, tokens or the
      * consent IP and browser.
      *
      * Endpoint string omits "Web" — CMMT appends it in the browser.
      */
+    /**
+     * Card imports (change ticket fluxpayments1/flux_container#243): import forms that take a
+     * PGP-encrypted card file from Stripe. `{action: "create" | "list" | "get" | "items" | "cancel"
+     * | "linkKey", ...}` (see CardImportOptions). Portal only. "create" needs the business's card
+     * import switch on and payment-link create permission; "linkKey" is for Flux admins.
+     *
+     * Endpoint string omits "Web" — CMMT appends it in the browser.
+     */
+    public async cardImport(opts: import("../ajax/Requests/CardImportRequest").CardImportOptions): Promise<any> {
+        const { CardImportRequest } = await import("../ajax/Requests/CardImportRequest");
+        const { CardImportResponse } = await import("../ajax/Responses/CardImportResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<any, typeof CardImportRequest.prototype, typeof CardImportResponse.prototype>(
+            CardImportRequest, CardImportResponse, "cardImport", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
+     * FLUX ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #243): turn card
+     * imports on or off for a business (`setMerchantCardImportEnabledWeb`). Act-as targeted like
+     * `setMerchantWallets`. Off hides the Card imports menu, refuses new forms and uploads.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async setMerchantCardImportEnabled(merchantId: number, cardImportEnabled: boolean): Promise<import("../ajax/Responses/SetMerchantCardImportEnabledResponse").SetMerchantCardImportEnabledResult> {
+        const { SetMerchantCardImportEnabledRequest } = await import("../ajax/Requests/SetMerchantCardImportEnabledRequest");
+        const { SetMerchantCardImportEnabledResponse } = await import("../ajax/Responses/SetMerchantCardImportEnabledResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SetMerchantCardImportEnabledResponse").SetMerchantCardImportEnabledResult, typeof SetMerchantCardImportEnabledRequest.prototype, typeof SetMerchantCardImportEnabledResponse.prototype>(
+            SetMerchantCardImportEnabledRequest, SetMerchantCardImportEnabledResponse, "setMerchantCardImportEnabled", "POST", isolatedHandle,
+            merchantId, cardImportEnabled
+        );
+    }
+
     public async getCardVault(opts: import("../ajax/Requests/GetCardVaultRequest").CardVaultOptions = {}): Promise<import("../ajax/Responses/GetCardVaultResponse").CardVault> {
         const { GetCardVaultRequest } = await import("../ajax/Requests/GetCardVaultRequest");
         const { GetCardVaultResponse } = await import("../ajax/Responses/GetCardVaultResponse");
@@ -1219,11 +1296,15 @@ export class FluxComms<A extends SecurityHandler> {
      * STOP_RETRIES (stop retrying the failed payment: it is written off and the subscription
      * goes back on schedule, with the next payment on `date` when given) or CHANGE_PRICE (a
      * subscription plan's price per billing period before tax, `price`, with a required `note`
-     * saying why; it applies from the next renewal and nothing is charged now). Answers with the
-     * refreshed detail plus a plain-words `note`.
+     * saying why; it applies from the next renewal and nothing is charged now; a new tax may be
+     * sent with it) or CHANGE_TAX (change ticket #246: the tax per billing period, exactly one of
+     * `taxRatesId` (a saved rate), `taxRate` (a percent), `taxPerPeriod` (a fixed amount) or
+     * `removeTax: true`, with a required `note`; the price stays, it applies from the next renewal
+     * and the note is kept as an addendum). Answers with the refreshed detail plus a plain-words `note`.
      */
-    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES' | 'CHANGE_PRICE',
-                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number; price?: number | string; note?: string }) {
+    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES' | 'CHANGE_PRICE' | 'CHANGE_TAX',
+                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number; price?: number | string; note?: string;
+                                             taxRatesId?: number; taxRate?: number | string; taxPerPeriod?: number | string; removeTax?: boolean }) {
         return this.subscriptionCall("manageSubscription", { subscriptionId, action, ...(opts || {}) });
     }
 
@@ -1769,7 +1850,7 @@ export class FluxComms<A extends SecurityHandler> {
         customerPhone?: string;
         dueDate?: string;
         memo?: string;
-        products?: Array<{ id?: number; name?: string; description?: string; price?: number; orderQuantity?: number; memo?: string; discountId?: number; taxRatesId?: number; fixedTaxAmount?: number }>;
+        products?: Array<{ id?: number; name?: string; description?: string; price?: number; orderQuantity?: number; memo?: string; discountId?: number; taxRatesId?: number; fixedTaxAmount?: number; taxRate?: number }>;
         taxRate?: number;
         /** A fixed tax amount for the whole invoice instead of a rate. */
         fixedTaxAmount?: number;

@@ -736,6 +736,10 @@ existing amendments, transactionId, uniqueId, feeAdjustment). `feeAdjustment` is
 
 The action union is `'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES'` (`opts.date` optional for the stop). Type-only: the prebuilt `dist_web/lib.js` passes the string through unchanged, so the portal's button works on the current bundle. The integration API twin is `POST /v2/recurring-transactions/{id}/stop-retries` (no SDK method; a plain REST call with the API key).
 
+## `CHANGE_TAX`, the detail's `taxHistory`, and `taxRate` on lines and invoices (2026-12-17 — change ticket #246)
+
+`manageSubscription(id, 'CHANGE_TAX', { note, taxRatesId | taxRate | taxPerPeriod | removeTax: true })` — exactly one tax (a saved rate, a percent, an amount per period, or none) plus the required note; the price stays. `CHANGE_PRICE` takes the same optional tax fields. `SubscriptionDetailResponse` whitelists `taxHistory` (`SubscriptionTaxChange[]`); `SubscriptionPriceChange` gained previousTax / newTax / newTaxRate / taxEnteredAs. The subscription map carries pricePerPeriod, taxPerPeriod, taxRate, taxEnteredAs, taxRatesId (passed through as `any`). Owner rule (2026-12-17): every place a tax is set takes a rate, an amount or a saved rate — so `Product.serialize()` and `PaymentLink.serialize()` now also send `taxRate` (a percent typed for the line / the invoice, write-only on the server), and `InvoicePreviewProduct` has `taxRate`. A backend without #246 refuses a body carrying `taxRate` (unknown key), so the backend ships first. Needs the `dist_web/lib.js` rebuild for `taxHistory` to reach the portal.
+
 ## `manageSubscription` gained `CHANGE_PRICE` + the detail's `priceHistory` (2026-12-15 — change ticket #226, root §10.83)
 
 `manageSubscription(id, 'CHANGE_PRICE', { price, note })` — the price per billing period before tax (number or string) and the required note. `SubscriptionDetailResponse` whitelists `priceHistory` (`SubscriptionPriceChange[]`: changedAt, previousPrice, newPrice, nextChargeAmount, effectiveFrom, note, addendumId). Needs the `dist_web/lib.js` rebuild for `priceHistory` to reach the portal; the action string itself passes through an older bundle.
@@ -866,3 +870,14 @@ Two instance methods (portal only; endpoint strings without `Web`; no `Functions
   this business's record) and the server's sentence as the message.
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects both. Checked
   with `tsc --noEmit`.
+
+## API key allowed IPs (2026-12-17, change ticket #247 — root CLAUDE.md §10.86)
+
+- `Flux.getApiKeyAllowedIps()` → `getApiKeyAllowedIpsWeb` (sends `{}`); `Flux.updateApiKeyAllowedIps(macId,
+  allowedIps)` → `updateApiKeyAllowedIpsWeb` (sends `{macId, allowedIps}`; `[]` removes the list). One
+  request class (`ApiKeyAllowedIpsRequest`) and one response (`ApiKeyAllowedIpsResponse`), whitelist:
+  `ApiKeyAllowedIpsResult {ok, keys [{macId, customerPublicKey, allowedIps, recent [{ip, lastSeenMs,
+  refused, coveredByList}]}], yourIp, unchanged, notice, maxEntries, minPrefixV4, minPrefixV6}`. Portal
+  only (website session); an API key cannot call either. A bad entry is a thrown error naming it.
+- Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects both and hides
+  the panel until then. Checked with `tsc --noEmit`.
