@@ -78,6 +78,7 @@ export class PaymentLink extends FluxType implements IPaymentLink {
             reauthMaxAttempts: this.reauthMaxAttempts,
             taxRatesId: this.taxRatesId,
             fixedTaxAmount: this.fixedTaxAmount,
+            taxRate: this.taxRate,
             discountId: this.discountId,
             discountAmount: this.discountAmount,
             discountName: this.discountName,
@@ -156,6 +157,12 @@ export class PaymentLink extends FluxType implements IPaymentLink {
      * a line carries its own tax, or when the invoice has a subscription line.
      */
     fixedTaxAmount: number;
+    /**
+     * An invoice-wide rate typed as a percent (8.25 = 8.25%), instead of a saved rate or a fixed
+     * amount (change ticket #246). Write-only: the server stores it as the fraction in taxAmount.
+     * On an edit it replaces the invoice's old tax.
+     */
+    taxRate?: number;
     /** Read-only: one row per tax rate, e.g. { label: "Sales tax", ratePercent: "8.25", taxable: "20.00", tax: "1.65" }. */
     taxLines?: TaxLine[];
     /** Read-only: true when the invoice is taxed per product. */

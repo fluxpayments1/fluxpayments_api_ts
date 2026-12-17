@@ -1219,11 +1219,15 @@ export class FluxComms<A extends SecurityHandler> {
      * STOP_RETRIES (stop retrying the failed payment: it is written off and the subscription
      * goes back on schedule, with the next payment on `date` when given) or CHANGE_PRICE (a
      * subscription plan's price per billing period before tax, `price`, with a required `note`
-     * saying why; it applies from the next renewal and nothing is charged now). Answers with the
-     * refreshed detail plus a plain-words `note`.
+     * saying why; it applies from the next renewal and nothing is charged now; a new tax may be
+     * sent with it) or CHANGE_TAX (change ticket #246: the tax per billing period, exactly one of
+     * `taxRatesId` (a saved rate), `taxRate` (a percent), `taxPerPeriod` (a fixed amount) or
+     * `removeTax: true`, with a required `note`; the price stays, it applies from the next renewal
+     * and the note is kept as an addendum). Answers with the refreshed detail plus a plain-words `note`.
      */
-    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES' | 'CHANGE_PRICE',
-                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number; price?: number | string; note?: string }) {
+    public async manageSubscription(subscriptionId: number, action: 'CANCEL' | 'DEFER' | 'RESCHEDULE' | 'CHANGE_CARD' | 'SEND_CARD_FORM' | 'STOP_RETRIES' | 'CHANGE_PRICE' | 'CHANGE_TAX',
+                                    opts?: { months?: number; date?: string; paymentMethodOnFileId?: number; price?: number | string; note?: string;
+                                             taxRatesId?: number; taxRate?: number | string; taxPerPeriod?: number | string; removeTax?: boolean }) {
         return this.subscriptionCall("manageSubscription", { subscriptionId, action, ...(opts || {}) });
     }
 
@@ -1769,7 +1773,7 @@ export class FluxComms<A extends SecurityHandler> {
         customerPhone?: string;
         dueDate?: string;
         memo?: string;
-        products?: Array<{ id?: number; name?: string; description?: string; price?: number; orderQuantity?: number; memo?: string; discountId?: number; taxRatesId?: number; fixedTaxAmount?: number }>;
+        products?: Array<{ id?: number; name?: string; description?: string; price?: number; orderQuantity?: number; memo?: string; discountId?: number; taxRatesId?: number; fixedTaxAmount?: number; taxRate?: number }>;
         taxRate?: number;
         /** A fixed tax amount for the whole invoice instead of a rate. */
         fixedTaxAmount?: number;

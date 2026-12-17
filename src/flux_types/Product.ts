@@ -57,6 +57,7 @@ export class Product extends FluxType implements IProduct {
             trialDays: this.trialDays,
             taxRatesId: this.taxRatesId,
             fixedTaxAmount: this.fixedTaxAmount,
+            taxRate: this.taxRate,
             objectType: "product",
             orderQuantity: this.orderQuantity,
             memo: this.memo,
@@ -93,6 +94,12 @@ export class Product extends FluxType implements IProduct {
     taxRatesId: number;
     /** An invoice line only: a fixed tax amount for the whole line instead of a rate (0 = untaxed). */
     fixedTaxAmount: number;
+    /**
+     * An invoice line only (change ticket #246): a rate typed for the line, a percent (8.25 =
+     * 8.25%), instead of a saved rate or a fixed amount. Send one of taxRate, fixedTaxAmount or
+     * taxRatesId. Write-only: the server answers with the line's rate in lineTaxRate.
+     */
+    taxRate?: number;
     /** Read-only, set by the server: the line's rate (percent), its name, and the tax on the line. */
     lineTaxRate?: number;
     lineTaxName?: string;
