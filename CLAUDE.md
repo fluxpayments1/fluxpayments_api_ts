@@ -866,3 +866,14 @@ Two instance methods (portal only; endpoint strings without `Web`; no `Functions
   this business's record) and the server's sentence as the message.
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects both. Checked
   with `tsc --noEmit`.
+
+## API key allowed IPs (2026-12-17, change ticket #247 — root CLAUDE.md §10.86)
+
+- `Flux.getApiKeyAllowedIps()` → `getApiKeyAllowedIpsWeb` (sends `{}`); `Flux.updateApiKeyAllowedIps(macId,
+  allowedIps)` → `updateApiKeyAllowedIpsWeb` (sends `{macId, allowedIps}`; `[]` removes the list). One
+  request class (`ApiKeyAllowedIpsRequest`) and one response (`ApiKeyAllowedIpsResponse`), whitelist:
+  `ApiKeyAllowedIpsResult {ok, keys [{macId, customerPublicKey, allowedIps, recent [{ip, lastSeenMs,
+  refused, coveredByList}]}], yourIp, unchanged, notice, maxEntries, minPrefixV4, minPrefixV6}`. Portal
+  only (website session); an API key cannot call either. A bad entry is a thrown error naming it.
+- Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects both and hides
+  the panel until then. Checked with `tsc --noEmit`.

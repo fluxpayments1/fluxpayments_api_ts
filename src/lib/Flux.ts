@@ -632,6 +632,47 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * Portal only (change ticket #247): every active API key of the business being viewed, each
+     * with its allowed IP list (empty = the key works from any address) and the addresses it was
+     * used from lately, plus `yourIp` (this browser's address as the server sees it) and the
+     * limits (`maxEntries`, widest ranges). `getApiKeyAllowedIps` -> `getApiKeyAllowedIpsWeb`
+     * (USER:READ).
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async getApiKeyAllowedIps(): Promise<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult> {
+        const { ApiKeyAllowedIpsRequest } = await import("../ajax/Requests/ApiKeyAllowedIpsRequest");
+        const { ApiKeyAllowedIpsResponse } = await import("../ajax/Responses/ApiKeyAllowedIpsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult, typeof ApiKeyAllowedIpsRequest.prototype, typeof ApiKeyAllowedIpsResponse.prototype>(
+            ApiKeyAllowedIpsRequest, ApiKeyAllowedIpsResponse, "getApiKeyAllowedIps", "POST", isolatedHandle
+        );
+    }
+
+    /**
+     * Portal only (change ticket #247): replace one API key's allowed IP list with `allowedIps`
+     * (IPv4 / IPv6 addresses or CIDR ranges, at most `maxEntries`; an empty array removes the
+     * restriction). After this a call made with the key from any other address is refused with
+     * 403. The server checks every entry; a bad one arrives as a thrown error naming it.
+     * `updateApiKeyAllowedIps` -> `updateApiKeyAllowedIpsWeb` (USER:CREATE). Warn the user
+     * BEFORE calling this when the new list leaves out `yourIp` or an address the key is used
+     * from: the server does not ask.
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async updateApiKeyAllowedIps(macId: number, allowedIps: string[]): Promise<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult> {
+        const { ApiKeyAllowedIpsRequest } = await import("../ajax/Requests/ApiKeyAllowedIpsRequest");
+        const { ApiKeyAllowedIpsResponse } = await import("../ajax/Responses/ApiKeyAllowedIpsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ApiKeyAllowedIpsResponse").ApiKeyAllowedIpsResult, typeof ApiKeyAllowedIpsRequest.prototype, typeof ApiKeyAllowedIpsResponse.prototype>(
+            ApiKeyAllowedIpsRequest, ApiKeyAllowedIpsResponse, "updateApiKeyAllowedIps", "POST", isolatedHandle,
+            macId, allowedIps
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): amendment transactions
      * (`createAmendment` -> `createAmendmentWeb`, change ticket #55). `action: 'preview'` totals
      * the card fees booked on the viewed business's card payments between `from` and `to`;
