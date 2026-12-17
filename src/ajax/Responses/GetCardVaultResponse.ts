@@ -32,6 +32,8 @@ export interface CardVaultRow {
     expMonth: string | null;
     expYear: string | null;
     bankAccount: boolean;
+    /** "expired", "soon" (ends within the list's `expiringWithinDays`) or null (later, no expiry, a bank account). Change ticket #244. */
+    expiryStatus: "expired" | "soon" | null;
     /** Epoch millis. */
     savedAt: number | null;
     removed: boolean;
@@ -123,6 +125,10 @@ export interface CardVault {
     total: number;
     page: number;
     pageSize: number;
+    /** The sort, expiry view and "soon" window a list used (change ticket #244); null on "get" or an older server. */
+    sort: string | null;
+    expiry: string | null;
+    expiringWithinDays: number | null;
     cards: CardVaultRow[];
     card: CardVaultCard | null;
 }
@@ -150,7 +156,9 @@ const storedFrom = (v: any): CardStoredFrom | null => {
 
 /** Whitelist parse: a key the backend adds is dropped until it is named here. */
 export class GetCardVaultResponse extends ResponseBodyBase {
-    private result: CardVault = { action: 'list', total: 0, page: 1, pageSize: 25, cards: [], card: null };
+    private result: CardVault = {
+        action: 'list', total: 0, page: 1, pageSize: 25, sort: null, expiry: null, expiringWithinDays: null, cards: [], card: null,
+    };
 
     constructor() {
         super();
@@ -164,6 +172,9 @@ export class GetCardVaultResponse extends ResponseBodyBase {
             total: Number(p.total ?? 0),
             page: Number(p.page ?? 1),
             pageSize: Number(p.pageSize ?? 25),
+            sort: text(p.sort),
+            expiry: text(p.expiry),
+            expiringWithinDays: num(p.expiringWithinDays),
             cards: list(p.cards, (r: any): CardVaultRow => ({
                 id: Number(r.id),
                 customerId: num(r.customerId),
@@ -175,6 +186,7 @@ export class GetCardVaultResponse extends ResponseBodyBase {
                 expMonth: text(r.expMonth),
                 expYear: text(r.expYear),
                 bankAccount: r.bankAccount === true,
+                expiryStatus: r.expiryStatus === 'expired' || r.expiryStatus === 'soon' ? r.expiryStatus : null,
                 savedAt: num(r.savedAt),
                 removed: r.removed === true,
                 defaultCard: r.defaultCard === true,

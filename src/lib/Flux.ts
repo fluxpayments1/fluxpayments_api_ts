@@ -1034,7 +1034,8 @@ export class FluxComms<A extends SecurityHandler> {
 
     /**
      * The card vault (change ticket fluxpayments1/flux_container#225): every saved card of the
-     * business ({@code action: "list"}, newest first, with search and paging) or one card with
+     * business ({@code action: "list"}, newest first, with search and paging; since #244 also sorted
+     * by expiry and narrowed to cards expiring soon or expired) or one card with
      * where it came from and what it has been used for ({@code action: "get", id}). Portal only;
      * needs "see saved cards" and "see customers". Never returns card numbers, tokens or the
      * consent IP and browser.
