@@ -159,7 +159,29 @@ export class CMMT {
         }
     }
 
+    /**
+     * The AWS WAF browser token (change ticket fluxpayments1/flux_container#248) for the browser-only
+     * calls (/api/post/...Web, the websocket handshake). The page's waf-token.js loads AWS's token
+     * script and offers window.fluxWafToken.get(). Outside a browser, or on a page without the loader,
+     * there is no token and nothing changes. Never throws.
+     */
+    public static async wafTokenHeader(): Promise<{ [name: string]: string }> {
+        if (!CMMT.isBrowser) return {};
+        try {
+            const w: any = (window as any).fluxWafToken;
+            if (!w || typeof w.get !== 'function') return {};
+            const token = await w.get();
+            return typeof token === 'string' && token ? { 'x-aws-waf-token': token } : {};
+        } catch {
+            return {};
+        }
+    }
+
     public static async initializeBrowserWebsocketConnection(url, hdrs: object) : Promise<any> {
+        // A websocket cannot send headers: the token reaches ws.fluxpayments.com as the
+        // aws-waf-token cookie on .fluxpayments.com, which AWS's script writes once it has a token.
+        // Wait for it (at most 10 s, and only while the first token is fetched) before the handshake.
+        await CMMT.wafTokenHeader();
         return new Promise((resolve, reject) => {
             try {
                 const wsUrl = `${CMMT.WEBSOCKET_BASE_URL}${url}`;
@@ -275,6 +297,7 @@ export class CMMT {
                     headers: {
                         ...Object.fromEntries(hdrs.entries()),
                         ...CMMT.globalHeaders,
+                        ...(await CMMT.wafTokenHeader()),
                         'Content-Type': 'application/json',
                     },
                     data: await arh.securityHandler.encodeRequest(arh.request.getRequestAsString(), hdrs),
@@ -334,6 +357,7 @@ export class CMMT {
                     headers: {
                         ...Object.fromEntries(hdrs.entries()),
                         ...CMMT.globalHeaders,
+                        ...(await CMMT.wafTokenHeader()),
                         'Content-Type': 'application/json',
                     },
                     data: await arh.securityHandler.encodeRequest(arh.request.getRequestAsString(), hdrs),
@@ -393,6 +417,7 @@ export class CMMT {
                 headers: {
                     ...Object.fromEntries(hdrs.entries()),
                         ...CMMT.globalHeaders,
+                        ...(await CMMT.wafTokenHeader()),
                     'Content-Type': 'application/json',
                 },
                 body: requestData
