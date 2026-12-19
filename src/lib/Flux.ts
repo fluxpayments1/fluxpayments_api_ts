@@ -673,6 +673,46 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * Portal only (change ticket #275): what each active API key of the business may do, in plain
+     * words: the areas ("Products", ...) with the permission ids of their View and Change levels,
+     * the named choices ("Take payments", "Read only", "Full access") with their ids, each key's
+     * choice (or "custom") and level per area, and what the caller may grant.
+     * `getApiKeyAccess` -> `getApiKeyAccessWeb` (USER:READ).
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async getApiKeyAccess(): Promise<import("../ajax/Responses/ApiKeyAccessResponse").ApiKeyAccessResult> {
+        const { ApiKeyAccessRequest } = await import("../ajax/Requests/ApiKeyAccessRequest");
+        const { ApiKeyAccessResponse } = await import("../ajax/Responses/ApiKeyAccessResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ApiKeyAccessResponse").ApiKeyAccessResult, typeof ApiKeyAccessRequest.prototype, typeof ApiKeyAccessResponse.prototype>(
+            ApiKeyAccessRequest, ApiKeyAccessResponse, "getApiKeyAccess", "POST", isolatedHandle
+        );
+    }
+
+    /**
+     * Portal only (change ticket #275): change what an existing API key may do, in place (same key,
+     * same secret). Send a named choice (`preset`) OR the key's whole new set of permission ids,
+     * never both. The server refuses permissions that do nothing for a key, an empty set, and (for
+     * a caller who is not an administrator) anything the caller does not hold. The key's next call
+     * is checked against the new access. `updateApiKeyAccess` -> `updateApiKeyAccessWeb`
+     * (USER:CREATE). A refusal arrives as a thrown error with the server's sentence.
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime
+     * until that bundle is rebuilt. Feature-detect it.
+     */
+    public async updateApiKeyAccess(macId: number, preset: string | null, permissionIds: number[] | null): Promise<import("../ajax/Responses/ApiKeyAccessResponse").ApiKeyAccessResult> {
+        const { ApiKeyAccessRequest } = await import("../ajax/Requests/ApiKeyAccessRequest");
+        const { ApiKeyAccessResponse } = await import("../ajax/Responses/ApiKeyAccessResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ApiKeyAccessResponse").ApiKeyAccessResult, typeof ApiKeyAccessRequest.prototype, typeof ApiKeyAccessResponse.prototype>(
+            ApiKeyAccessRequest, ApiKeyAccessResponse, "updateApiKeyAccess", "POST", isolatedHandle,
+            macId, preset, permissionIds
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`): amendment transactions
      * (`createAmendment` -> `createAmendmentWeb`, change ticket #55). `action: 'preview'` totals
      * the card fees booked on the viewed business's card payments between `from` and `to`;

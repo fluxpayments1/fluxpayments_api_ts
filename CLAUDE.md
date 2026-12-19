@@ -893,3 +893,18 @@ Two instance methods (portal only; endpoint strings without `Web`; no `Functions
 - Portal only (website session); the server allows one owner login. A refusal is a thrown `Error` whose
   text is the server's sentence, with `.status`.
 - Source only: `dist_web/lib.js` is not rebuilt here (the pipeline builds it). Checked with `tsc --noEmit`.
+
+## API key access: named choices and areas (2026-12-19, change ticket #275)
+
+- `Flux.getApiKeyAccess()` → `getApiKeyAccessWeb` (sends `{}`); `Flux.updateApiKeyAccess(macId, preset,
+  permissionIds)` → `updateApiKeyAccessWeb` (sends `{macId, preset}` OR `{macId, permissionIds}`, never both:
+  a non-empty `preset` wins in the request class). One request class (`ApiKeyAccessRequest`) and one response
+  (`ApiKeyAccessResponse`), whitelist: `ApiKeyAccessResult {ok, cryptoEnabled, callerIsAdmin,
+  callerPermissionIds, areas [{key, name, says, changeSays, toggle, risky, cryptoOnly, viewPermissions,
+  changePermissions, viewIds, changeIds}], presets [{key, name, says, levels, permissionIds}], keys [{macId,
+  customerPublicKey, preset, presetName, readOnly, canManageKeys, canSendMoney, levels, permissionIds, leftover,
+  summary}], unchanged, notice, gained, lost}`. Levels are `OFF | VIEW | CHANGE | SOME`. A new field must be
+  added to that whitelist or it is dropped.
+- Portal only (website session); an API key cannot call either. The key's own `GET /v2/api-key` is an HTTP
+  route, not an SDK method.
+- Source only: `dist_web/lib.js` is not rebuilt here (the pipeline builds it). Checked with `tsc --noEmit`.
