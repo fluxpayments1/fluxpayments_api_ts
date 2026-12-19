@@ -1001,6 +1001,27 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * ONE OWNER LOGIN ONLY (server-gated twice: a Flux admin AND on the owner-only list; change
+     * ticket #266): replace a business's CyberSource key file and its password
+     * (`updateMerchantCyberSourceKey` -> `updateMerchantCyberSourceKeyWeb`). Same act-as targeting
+     * as `setMerchantCryptoEnabled`: the target is the act-as merchant, `merchantId` a cross-check.
+     * `action: 'check'` reads the file and asks CyberSource and writes nothing; `'install'` does
+     * it. A `confirmRequired` of 'KEY_UNVERIFIED' on the result means nothing was installed yet:
+     * re-send with `acceptUnverifiedKey`. A refusal is a non-200 whose body is the sentence to show.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async updateMerchantCyberSourceKey(opts: import("../ajax/Requests/UpdateMerchantCyberSourceKeyRequest").UpdateMerchantCyberSourceKeyOpts): Promise<import("../ajax/Responses/UpdateMerchantCyberSourceKeyResponse").UpdateMerchantCyberSourceKeyResult> {
+        const { UpdateMerchantCyberSourceKeyRequest } = await import("../ajax/Requests/UpdateMerchantCyberSourceKeyRequest");
+        const { UpdateMerchantCyberSourceKeyResponse } = await import("../ajax/Responses/UpdateMerchantCyberSourceKeyResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/UpdateMerchantCyberSourceKeyResponse").UpdateMerchantCyberSourceKeyResult, typeof UpdateMerchantCyberSourceKeyRequest.prototype, typeof UpdateMerchantCyberSourceKeyResponse.prototype>(
+            UpdateMerchantCyberSourceKeyRequest, UpdateMerchantCyberSourceKeyResponse, "updateMerchantCyberSourceKey", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
      * Admin-only: create a merchant account directly, with no application —
      * the same creation an approved application gets (merchant row + owner
      * login + set-your-password invite email). `createMerchantAccount` ->

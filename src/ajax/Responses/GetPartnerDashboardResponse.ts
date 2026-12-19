@@ -58,6 +58,12 @@ export interface PartnerDashboardResult {
      * 2026-10-12 — replaces the pre-split `partnerOnly`). Display-only, never enforcement.
      */
     multiMerchant: boolean;
+    /**
+     * True only for the one owner login that may replace a merchant's CyberSource key (change
+     * ticket #266). Display only: the server refuses the call for everyone else. Absent on an
+     * older backend = false.
+     */
+    canUpdateCyberSourceKey: boolean;
     grossVolume: string | number;
     transactionCount: number;
     finalizedCount: number;
@@ -82,6 +88,7 @@ export class GetPartnerDashboardResponse extends ResponseBodyBase {
         allowed: false,
         admin: false,
         multiMerchant: false,
+        canUpdateCyberSourceKey: false,
         grossVolume: 0,
         transactionCount: 0,
         finalizedCount: 0,
@@ -104,6 +111,7 @@ export class GetPartnerDashboardResponse extends ResponseBodyBase {
             allowed: !!p.allowed,
             admin: !!p.admin,
             multiMerchant: !!p.multiMerchant,
+            canUpdateCyberSourceKey: p.canUpdateCyberSourceKey === true,
             grossVolume: p.grossVolume ?? 0,
             transactionCount: p.transactionCount || 0,
             finalizedCount: p.finalizedCount || 0,
