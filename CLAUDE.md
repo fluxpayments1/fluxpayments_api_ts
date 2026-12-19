@@ -881,3 +881,15 @@ Two instance methods (portal only; endpoint strings without `Web`; no `Functions
   only (website session); an API key cannot call either. A bad entry is a thrown error naming it.
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart; the portal feature-detects both and hides
   the panel until then. Checked with `tsc --noEmit`.
+
+## Replace a CyberSource key (2026-12-18, change ticket #266 — root CLAUDE.md §10.87)
+
+- `Flux.updateMerchantCyberSourceKey(opts)` → POST `updateMerchantCyberSourceKeyWeb`.
+  `UpdateMerchantCyberSourceKeyOpts {action: 'check'|'install', merchantId, p12Base64, p12Password,
+  acceptUnverifiedKey?}` (`acceptUnverifiedKey` is sent only when true). Result:
+  `UpdateMerchantCyberSourceKeyResult` (whitelist in `UpdateMerchantCyberSourceKeyResponse.read`).
+- `GetPartnerDashboardResponse` passes `canUpdateCyberSourceKey` (true only on a literal `true`). A new
+  dashboard field must be added to that whitelist or it is dropped.
+- Portal only (website session); the server allows one owner login. A refusal is a thrown `Error` whose
+  text is the server's sentence, with `.status`.
+- Source only: `dist_web/lib.js` is not rebuilt here (the pipeline builds it). Checked with `tsc --noEmit`.
