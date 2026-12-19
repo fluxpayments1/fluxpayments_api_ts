@@ -49,6 +49,8 @@ export interface ApiKeyAccessKey {
     /** How many of its rows do nothing for an API key. */
     leftover: number;
     summary: string[];
+    /** The AI app this key connects ("Claude", "ChatGPT", ...), or null for an ordinary key (change ticket #278). */
+    aiApp: string | null;
 }
 
 /**
@@ -134,6 +136,7 @@ export class ApiKeyAccessResponse extends ResponseBodyBase {
             permissionIds: nums(k.permissionIds),
             leftover: Number(k.leftover) || 0,
             summary: strs(k.summary),
+            aiApp: typeof k.aiApp === "string" && k.aiApp.length > 0 ? k.aiApp : null,
         })) : [];
         this.result = {
             ok: !!p.ok,
