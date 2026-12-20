@@ -166,10 +166,9 @@ export class CMMT {
      * there is no token and nothing changes. Never throws.
      */
     public static async wafTokenHeader(): Promise<{ [name: string]: string }> {
-        if (!CMMT.isBrowser) return {};
+        const w = CMMT.wafLoader();
+        if (!w) return {};
         try {
-            const w: any = (window as any).fluxWafToken;
-            if (!w || typeof w.get !== 'function') return {};
             const token = await w.get();
             return typeof token === 'string' && token ? { 'x-aws-waf-token': token } : {};
         } catch {
@@ -177,11 +176,55 @@ export class CMMT {
         }
     }
 
+    /** The page's waf-token.js (window.fluxWafToken), or null outside a browser or on a page without it. */
+    private static wafLoader(): any {
+        if (!CMMT.isBrowser) return null;
+        try {
+            const w: any = (window as any).fluxWafToken;
+            return w && typeof w.get === 'function' ? w : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * One browser-only call with the AWS WAF token (#248) and, when the firewall refuses the token (a 403
+     * with x-flux-waf: token), a brand-new token and exactly one more try (change ticket
+     * fluxpayments1/flux_container#297). `send(waf)` makes the call with the token header in `waf` ({}
+     * without one) and resolves to its response. An error is passed back untried, so a call that may
+     * have reached Flux is never sent twice. A page with an older loader (no send) gets the header only;
+     * outside a browser, or on a page without the loader, the call goes out once with no header.
+     */
+    public static async wafSend<R>(send: (waf: { [name: string]: string }) => Promise<R>): Promise<R> {
+        const w = CMMT.wafLoader();
+        if (w && typeof w.send === 'function') return w.send(send);
+        return send(await CMMT.wafTokenHeader());
+    }
+
     public static async initializeBrowserWebsocketConnection(url, hdrs: object) : Promise<any> {
         // A websocket cannot send headers: the token reaches ws.fluxpayments.com as the
         // aws-waf-token cookie on .fluxpayments.com, which AWS's script writes once it has a token.
-        // Wait for it (at most 10 s, and only while the first token is fetched) before the handshake.
+        // Wait for it (at most 10 s, and only while the first token is fetched or renewed) before the handshake.
         await CMMT.wafTokenHeader();
+        try {
+            return await CMMT.openBrowserSocket(url, hdrs);
+        } catch (e) {
+            // Change ticket #297: a handshake the firewall refused (an expired token cookie) fails before it
+            // opens, and the browser does not say why. A handshake changes nothing, so with the loader on the
+            // page: a brand-new token (and cookie), then exactly one more try. Without it, fail as before.
+            const w = CMMT.wafLoader();
+            if (!w || typeof w.refresh !== 'function') throw e;
+            try {
+                await w.refresh();
+            } catch {
+                // fails open: try again with whatever cookie the page has
+            }
+            return CMMT.openBrowserSocket(url, hdrs);
+        }
+    }
+
+    /** Opens the browser websocket and sends its login message; rejects when it fails before opening. */
+    private static openBrowserSocket(url, hdrs: object): Promise<any> {
         return new Promise((resolve, reject) => {
             try {
                 const wsUrl = `${CMMT.WEBSOCKET_BASE_URL}${url}`;
@@ -297,7 +340,6 @@ export class CMMT {
                     headers: {
                         ...Object.fromEntries(hdrs.entries()),
                         ...CMMT.globalHeaders,
-                        ...(await CMMT.wafTokenHeader()),
                         'Content-Type': 'application/json',
                     },
                     data: await arh.securityHandler.encodeRequest(arh.request.getRequestAsString(), hdrs),
@@ -309,7 +351,9 @@ export class CMMT {
 
                 let axios = new Axios(config)
 
-                let axiosResponse = await axios.request<string, any>(config);
+                // The browser token (#248), and one more try if the firewall refuses it (#297).
+                let axiosResponse = await CMMT.wafSend((waf) =>
+                    axios.request<string, any>({ ...config, headers: { ...(config.headers as any), ...waf } }));
 
 
                 if (axiosResponse.status === 200) {
@@ -357,7 +401,6 @@ export class CMMT {
                     headers: {
                         ...Object.fromEntries(hdrs.entries()),
                         ...CMMT.globalHeaders,
-                        ...(await CMMT.wafTokenHeader()),
                         'Content-Type': 'application/json',
                     },
                     data: await arh.securityHandler.encodeRequest(arh.request.getRequestAsString(), hdrs),
@@ -369,7 +412,9 @@ export class CMMT {
 
                 let axios = new Axios(config)
 
-                let axiosResponse = await axios.request<string, any>(config);
+                // The browser token (#248), and one more try if the firewall refuses it (#297).
+                let axiosResponse = await CMMT.wafSend((waf) =>
+                    axios.request<string, any>({ ...config, headers: { ...(config.headers as any), ...waf } }));
 
 
 
