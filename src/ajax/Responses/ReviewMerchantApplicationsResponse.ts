@@ -58,6 +58,22 @@ export interface ReviewMerchantApplicationsResult {
     confirmMessage: string | null;
     /** On "invite" / "resend": whether the link email went out. Undefined from an older backend. */
     inviteEmailSent?: boolean;
+    /** On "ssncode" / "ssnshow" (change ticket #311). Undefined from an older backend. */
+    ssnReveal?: SsnReveal;
+}
+
+/** One step of reading an owner's full Social Security number. Branch on `outcome`, never on `message`. */
+export interface SsnReveal {
+    outcome: 'CODE_SENT' | 'SHOWN' | 'REASON_NEEDED' | 'NO_SSN' | 'TOO_MANY_CODES' | 'EMAIL_FAILED'
+        | 'WRONG_CODE' | 'CODE_ENDED' | 'UNAVAILABLE';
+    message: string;
+    /** On CODE_SENT and WRONG_CODE: send it back with the code. */
+    revealId?: number;
+    triesLeft?: number;
+    /** Nine digits, on SHOWN only. Never store it. */
+    ssn?: string;
+    /** How long to keep it on screen. */
+    showSeconds?: number;
 }
 
 export class ReviewMerchantApplicationsResponse extends ResponseBodyBase {
@@ -104,6 +120,7 @@ export class ReviewMerchantApplicationsResponse extends ResponseBodyBase {
             confirmRequired: p.confirmRequired ?? null,
             confirmMessage: p.confirmMessage ?? null,
             inviteEmailSent: p.inviteEmailSent,
+            ssnReveal: p.ssnReveal ?? undefined,
         };
         return this;
     }
