@@ -51,13 +51,24 @@ export interface ReviewMerchantApplicationsOpts {
      * the table on an open application that is not signed yet.
      */
     feeSchedule?: FeeScheduleTable;
+
+    // One owner's full Social Security number, Flux admin only (change ticket #311).
+    /** On "ssncode" and "ssnshow": the owner, by the `ownerId` on a "get". */
+    ownerId?: number;
+    /** On "ssncode": why the number is needed. Kept with the record. */
+    reason?: string;
+    /** On "ssnshow": the `revealId` the "ssncode" answer gave. */
+    revealId?: number;
+    /** On "ssnshow": the code emailed to the admin. */
+    code?: string;
 }
 
 /**
  * Admin-only merchant application review
  * (reviewMerchantApplications -> reviewMerchantApplicationsWeb).
  *
- * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend" | "fees".
+ * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend" | "fees"
+ * | "ssncode" | "ssnshow".
  *
  * <p>Applications are by invitation only (2026-11-04): "invite" creates one for
  * {@code email} (or reuses the open one) and emails the link; "resend" emails
@@ -95,6 +106,10 @@ export class ReviewMerchantApplicationsRequest extends RequestBodyBase {
     private acceptRounding?: boolean;
     private acceptUnverifiedP12?: boolean;
     private feeSchedule?: FeeScheduleTable;
+    private ownerId?: number;
+    private reason?: string;
+    private revealId?: number;
+    private code?: string;
 
     constructor() { super(); }
 
@@ -122,6 +137,10 @@ export class ReviewMerchantApplicationsRequest extends RequestBodyBase {
         this.acceptRounding = opts?.acceptRounding;
         this.acceptUnverifiedP12 = opts?.acceptUnverifiedP12;
         this.feeSchedule = opts?.feeSchedule;
+        this.ownerId = opts?.ownerId;
+        this.reason = opts?.reason;
+        this.revealId = opts?.revealId;
+        this.code = opts?.code;
         return this;
     }
 
@@ -151,6 +170,10 @@ export class ReviewMerchantApplicationsRequest extends RequestBodyBase {
             acceptUnverifiedP12: this.acceptUnverifiedP12,
             // Sent as a JSON string: the server checks it with its own fee-table parser.
             feeSchedule: this.feeSchedule ? JSON.stringify(this.feeSchedule) : undefined,
+            ownerId: this.ownerId,
+            reason: this.reason,
+            revealId: this.revealId,
+            code: this.code,
         });
     }
 }
