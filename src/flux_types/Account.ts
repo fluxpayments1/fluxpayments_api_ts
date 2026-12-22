@@ -99,6 +99,13 @@ export class Account extends FluxType implements IAccount {
     addresses: Address[];
     customerWallets: CustomerWallet[];
     /**
+     * Flux Guard KYC (change ticket #309), READ-ONLY and only while KYC is on for the business: the
+     * customer passed the business's ID check, and when (epoch milliseconds). Absent when KYC is off
+     * or on an older backend. Never sent back: not in serialize().
+     */
+    kycIdentified?: boolean;
+    kycIdentifiedAt?: number;
+    /**
      * Describes the type of the account
      */
     defaultShippingAddressId: number;
