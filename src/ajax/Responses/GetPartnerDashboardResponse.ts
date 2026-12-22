@@ -18,6 +18,15 @@ export interface PartnerMerchantRow {
     cryptoEnabled: boolean;
     /** Card imports for the business (change ticket #243). Absent on an older backend = off. */
     cardImportEnabled: boolean;
+    /** KYC for Flux Guard (change ticket #309). Absent on an older backend = off. */
+    kycEnabled: boolean;
+    /**
+     * ID checks for billing (change ticket #309): distinct Plaid sessions this calendar month and
+     * last month, in New York time. Flux admin only; null/absent for other logins, an older backend,
+     * or when the count could not be read (show nothing then, not 0).
+     */
+    kycChecksThisMonth?: number | null;
+    kycChecksLastMonth?: number | null;
     /**
      * Limits (change ticket #219). Stored daily card authorization override (null = default),
      * the cap that applies (null = sandbox, no cap), request-budget multiplier (null = 1,
@@ -120,7 +129,7 @@ export class GetPartnerDashboardResponse extends ResponseBodyBase {
             totalMerchantCount: p.totalMerchantCount || 0,
             newCustomerCount: p.newCustomerCount || 0,
             pendingAchCount: p.pendingAchCount || 0,
-            merchants: (p.merchants || []).map((r: any) => ({ ...r, aiEnabled: r?.aiEnabled !== false, threeDsEnabled: r?.threeDsEnabled === true, applePayEnabled: r?.applePayEnabled === true, googlePayEnabled: r?.googlePayEnabled === true, cryptoEnabled: r?.cryptoEnabled === true, cardImportEnabled: r?.cardImportEnabled === true })),
+            merchants: (p.merchants || []).map((r: any) => ({ ...r, aiEnabled: r?.aiEnabled !== false, threeDsEnabled: r?.threeDsEnabled === true, applePayEnabled: r?.applePayEnabled === true, googlePayEnabled: r?.googlePayEnabled === true, cryptoEnabled: r?.cryptoEnabled === true, cardImportEnabled: r?.cardImportEnabled === true, kycEnabled: r?.kycEnabled === true })),
             recentTransactions: p.recentTransactions || [],
             recentAuths: p.recentAuths || [],
             forthEvents: p.forthEvents || [],

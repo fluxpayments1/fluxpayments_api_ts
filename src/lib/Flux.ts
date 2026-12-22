@@ -774,6 +774,24 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /**
+     * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #309): turn
+     * KYC (shopper ID checks for Flux Guard) on or off for a business (`setMerchantKycEnabled` ->
+     * `setMerchantKycEnabledWeb`). Same act-as targeting as `setMerchantThreeDsEnabled`. Off for
+     * every business until the Flux admin turns it on; a business cannot turn it on itself.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async setMerchantKycEnabled(merchantId: number, kycEnabled: boolean): Promise<import("../ajax/Responses/SetMerchantKycEnabledResponse").SetMerchantKycEnabledResult> {
+        const { SetMerchantKycEnabledRequest } = await import("../ajax/Requests/SetMerchantKycEnabledRequest");
+        const { SetMerchantKycEnabledResponse } = await import("../ajax/Responses/SetMerchantKycEnabledResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/SetMerchantKycEnabledResponse").SetMerchantKycEnabledResult, typeof SetMerchantKycEnabledRequest.prototype, typeof SetMerchantKycEnabledResponse.prototype>(
+            SetMerchantKycEnabledRequest, SetMerchantKycEnabledResponse, "setMerchantKycEnabled", "POST", isolatedHandle,
+            merchantId, kycEnabled
+        );
+    }
+
+    /**
      * PLATFORM ADMINS ONLY (server-gated, `PartnerAccessGate.isAdmin`; change ticket #219): set a
      * business's daily card authorization cap and/or request-budget multiplier
      * (`setMerchantLimits` -> `setMerchantLimitsWeb`). Same act-as targeting as
@@ -908,6 +926,101 @@ export class FluxComms<A extends SecurityHandler> {
         return CMMT.fetch<import("../ajax/Responses/ManageVirtualTerminalsResponse").ManageVirtualTerminalsResult, typeof ManageVirtualTerminalsRequest.prototype, typeof ManageVirtualTerminalsResponse.prototype>(
             ManageVirtualTerminalsRequest, ManageVirtualTerminalsResponse, "manageVirtualTerminals", "POST", isolatedHandle,
             opts
+        );
+    }
+
+    /**
+     * Flux Guard, the business's own fraud rules (`manageFraudRules` -> `manageFraudRulesWeb`, change
+     * ticket #309): overview, saveRule, setMode, deleteRule, reorder, saveList,
+     * deleteList, addItems, removeItems, saveSettings and tryPayment. The FRAUD_RULE permission is
+     * checked in the service (READ to see, UPDATE to change); a refusal is HTTP 200 with `ok: false`
+     * and a `message` to show as written.
+     *
+     * GOTCHA: the portal runs the prebuilt dist_web/lib.js, so this does not exist at runtime until
+     * that bundle is rebuilt. Feature-detect it.
+     */
+    public async manageFraudRules(opts: import("../ajax/Requests/ManageFraudRulesRequest").ManageFraudRulesOpts): Promise<import("../ajax/Responses/ManageFraudRulesResponse").ManageFraudRulesResult> {
+        const { ManageFraudRulesRequest } = await import("../ajax/Requests/ManageFraudRulesRequest");
+        const { ManageFraudRulesResponse } = await import("../ajax/Responses/ManageFraudRulesResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ManageFraudRulesResponse").ManageFraudRulesResult, typeof ManageFraudRulesRequest.prototype, typeof ManageFraudRulesResponse.prototype>(
+            ManageFraudRulesRequest, ManageFraudRulesResponse, "manageFraudRules", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
+     * Flux Guard (change ticket #309): the payments the business's rules caught, for the Flux Guard
+     * page's "Payments your rules caught" card (`getFraudCaughtPayments` -> `getFraudCaughtPaymentsWeb`).
+     * `result` all | block | watch | verify | hold, `days` (default 30, at most 90), `limit` (default 50, at
+     * most 200). Newest first, with the count of each outcome in the window. Needs FRAUD_RULE READ and
+     * TRANSACTION READ (checked in the service); a refusal is HTTP 200 with `ok: false` and a `message`
+     * to show as written. Read-only.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async getFraudCaughtPayments(opts?: import("../ajax/Requests/GetFraudCaughtPaymentsRequest").GetFraudCaughtPaymentsOpts): Promise<import("../ajax/Responses/GetFraudCaughtPaymentsResponse").GetFraudCaughtPaymentsResult> {
+        const { GetFraudCaughtPaymentsRequest } = await import("../ajax/Requests/GetFraudCaughtPaymentsRequest");
+        const { GetFraudCaughtPaymentsResponse } = await import("../ajax/Responses/GetFraudCaughtPaymentsResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetFraudCaughtPaymentsResponse").GetFraudCaughtPaymentsResult, typeof GetFraudCaughtPaymentsRequest.prototype, typeof GetFraudCaughtPaymentsResponse.prototype>(
+            GetFraudCaughtPaymentsRequest, GetFraudCaughtPaymentsResponse, "getFraudCaughtPayments", "POST", isolatedHandle,
+            opts || {}
+        );
+    }
+
+    /**
+     * Flux Guard "Hold for review" (change ticket #309): approve or reject one payment a Hold for
+     * review rule held (`reviewHeldPayment` -> `reviewHeldPaymentWeb`). `approve` takes the money the
+     * bank holds (status FINALIZED); `reject` releases the hold (FAILED, the card is not charged).
+     * The server checks the login may change Flux Guard; a refusal is HTTP 200 with `ok: false` and a
+     * `message` to show as written, and `approvalStatus` says where the payment stands now.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async reviewHeldPayment(opts: import("../ajax/Requests/ReviewHeldPaymentRequest").ReviewHeldPaymentOpts): Promise<import("../ajax/Responses/ReviewHeldPaymentResponse").ReviewHeldPaymentResult> {
+        const { ReviewHeldPaymentRequest } = await import("../ajax/Requests/ReviewHeldPaymentRequest");
+        const { ReviewHeldPaymentResponse } = await import("../ajax/Responses/ReviewHeldPaymentResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/ReviewHeldPaymentResponse").ReviewHeldPaymentResult, typeof ReviewHeldPaymentRequest.prototype, typeof ReviewHeldPaymentResponse.prototype>(
+            ReviewHeldPaymentRequest, ReviewHeldPaymentResponse, "reviewHeldPayment", "POST", isolatedHandle,
+            opts
+        );
+    }
+
+    /**
+     * Flux Guard KYC (change ticket #309): one customer's ID check for the customer page's KYC card
+     * (`getCustomerKyc` -> `getCustomerKycWeb`), decrypted. Needs ACCOUNT READ (checked in the
+     * service). Answers with KYC off too (`data.kycEnabled: false` + `data.kycOffMessage`). A refusal
+     * is HTTP 200 with `ok: false` and a `message` to show as written. Personal data: never store or log it.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async getCustomerKyc(customerId: number): Promise<import("../ajax/Responses/GetCustomerKycResponse").GetCustomerKycResult> {
+        const { CustomerKycRequest } = await import("../ajax/Requests/CustomerKycRequest");
+        const { GetCustomerKycResponse } = await import("../ajax/Responses/GetCustomerKycResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/GetCustomerKycResponse").GetCustomerKycResult, typeof CustomerKycRequest.prototype, typeof GetCustomerKycResponse.prototype>(
+            CustomerKycRequest, GetCustomerKycResponse, "getCustomerKyc", "POST", isolatedHandle,
+            customerId
+        );
+    }
+
+    /**
+     * Flux Guard KYC (change ticket #309): a 7-day ID check link for one customer, for the customer
+     * page's "Copy ID check link" (`createIdCheckLink` -> `createIdCheckLinkWeb`). Needs ACCOUNT
+     * UPDATE. Refused (`ok: false`) while KYC is off ("Ask Flux to enable KYC on your account.") and
+     * for a customer who is already KYC identified. The token is in the link's `#` fragment: never log it.
+     *
+     * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
+     */
+    public async createIdCheckLink(customerId: number): Promise<import("../ajax/Responses/CreateIdCheckLinkResponse").CreateIdCheckLinkResult> {
+        const { CustomerKycRequest } = await import("../ajax/Requests/CustomerKycRequest");
+        const { CreateIdCheckLinkResponse } = await import("../ajax/Responses/CreateIdCheckLinkResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/CreateIdCheckLinkResponse").CreateIdCheckLinkResult, typeof CustomerKycRequest.prototype, typeof CreateIdCheckLinkResponse.prototype>(
+            CustomerKycRequest, CreateIdCheckLinkResponse, "createIdCheckLink", "POST", isolatedHandle,
+            customerId
         );
     }
 
