@@ -2,7 +2,8 @@
 # Security alerts and security-fix pull requests are switched on in the repository settings;
 # this file adds a monthly check for newer versions. Pull requests go to unifi like every other
 # change; nothing merges on its own, and merging one is a change of its own (ticket, release).
-# This repository has no committed package-lock.json, so updates change package.json only.
+# package-lock.json is committed since fluxpayments1/flux_container#316: the portal and payment page
+# builds install exactly the versions in it, so every update here is a change to that file.
 version: 2
 updates:
   - package-ecosystem: "npm"

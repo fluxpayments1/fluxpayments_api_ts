@@ -138,6 +138,16 @@ npm run build          # Webpack — outputs to dist_web/lib.js
 
 Do NOT run `npm run build` yourself — the user handles deployment builds.
 
+**Packages (2026-12-22, change ticket fluxpayments1/flux_container#316).** `package-lock.json` is
+committed, and the portal and payment page builds install the SDK with `npm ci --ignore-scripts`. This
+bundle runs in the pages where cards are typed, so never go back to `npm install` in a build and never
+put the lock file back in `.gitignore`: with `npm install` a newer version that nobody tested, or a
+poisoned one, went straight into the live pages. To update a package, resolve only versions that have
+been public for a week (`npm install --package-lock-only --ignore-scripts --before <7 days ago>`), then
+build and test the portal and the payment page. `readable-stream`, `url`, `util`, `stream-http`,
+`https-browserify` and `vm-browserify` look unused, but the webpack configs and `crypto-browserify` need
+them.
+
 ## GOTCHA — the `Functions` namespace is a MANUAL list (tree-shaking trap)
 
 The web bundle's entry is `src/lib/index.rn.standalone.ts`, and its `Functions`

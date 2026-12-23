@@ -12,7 +12,7 @@
  * With the superproject's loader beside it (../hosted_fields/src/coordinator/waf-token.js, or the path in
  * WAF_LOADER) every case also runs with the real loader; without it, those cases are skipped and named.
  *
- * Run: npm install, then node tests/cmmt-waf.test.js
+ * Run: npm ci, then node tests/cmmt-waf.test.js
  */
 const fs = require('fs');
 const path = require('path');
