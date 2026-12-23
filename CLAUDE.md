@@ -240,7 +240,12 @@ the point: a stale one is worse evidence than none). Dates go up as strings
 the columns are `Timestamp` — see `Spring/CLAUDE.md` for why a `Timestamp`-typed
 request field would fail SILENTLY server-side.
 
-`Merchant.statementDescriptor` IS in `serialize()` (merchant-editable).
+`Merchant.statementDescriptor` IS in `serialize()` (merchant-editable), and so is
+`Merchant.cardFieldSites` (change ticket #335, 2026-12-23). **A portal setting that is
+missing from `Merchant.serialize()` is dropped from the update without an error**: the
+server answers 200, the portal says "Changes saved" and nothing was stored. The portal's
+unit tests use a stand-in for this SDK and cannot see it; `tests/merchant-serialize.test.js`
+checks that every setting the portal saves is in the list. Add a new setting there too.
 `CustomerSensitiveData` gained `achAuthAccepted` + `achAuthText` in `serialize()`
 — the NACHA authorization for a vaulted bank account; the server stamps
 accepted-at, the text hash, the IP and the user agent itself and never trusts a
