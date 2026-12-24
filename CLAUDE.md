@@ -138,6 +138,16 @@ npm run build          # Webpack — outputs to dist_web/lib.js
 
 Do NOT run `npm run build` yourself — the user handles deployment builds.
 
+**Packages (2026-12-22, change ticket fluxpayments1/flux_container#316).** `package-lock.json` is
+committed, and the portal and payment page builds install the SDK with `npm ci --ignore-scripts`. This
+bundle runs in the pages where cards are typed, so never go back to `npm install` in a build and never
+put the lock file back in `.gitignore`: with `npm install` a newer version that nobody tested, or a
+poisoned one, went straight into the live pages. To update a package, resolve only versions that have
+been public for a week (`npm install --package-lock-only --ignore-scripts --before <7 days ago>`), then
+build and test the portal and the payment page. `readable-stream`, `url`, `util`, `stream-http`,
+`https-browserify` and `vm-browserify` look unused, but the webpack configs and `crypto-browserify` need
+them.
+
 ## GOTCHA — the `Functions` namespace is a MANUAL list (tree-shaking trap)
 
 The web bundle's entry is `src/lib/index.rn.standalone.ts`, and its `Functions`
@@ -230,7 +240,12 @@ the point: a stale one is worse evidence than none). Dates go up as strings
 the columns are `Timestamp` — see `Spring/CLAUDE.md` for why a `Timestamp`-typed
 request field would fail SILENTLY server-side.
 
-`Merchant.statementDescriptor` IS in `serialize()` (merchant-editable).
+`Merchant.statementDescriptor` IS in `serialize()` (merchant-editable), and so is
+`Merchant.cardFieldSites` (change ticket #335, 2026-12-23). **A portal setting that is
+missing from `Merchant.serialize()` is dropped from the update without an error**: the
+server answers 200, the portal says "Changes saved" and nothing was stored. The portal's
+unit tests use a stand-in for this SDK and cannot see it; `tests/merchant-serialize.test.js`
+checks that every setting the portal saves is in the list. Add a new setting there too.
 `CustomerSensitiveData` gained `achAuthAccepted` + `achAuthText` in `serialize()`
 — the NACHA authorization for a vaulted bank account; the server stamps
 accepted-at, the text hash, the IP and the user agent itself and never trusts a

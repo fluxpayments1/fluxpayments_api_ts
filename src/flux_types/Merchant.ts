@@ -74,7 +74,8 @@ export class Merchant extends FluxType implements IMerchant {
             checkoutPrivacyUrl: this.checkoutPrivacyUrl,
             checkoutRefundPolicyText: this.checkoutRefundPolicyText,
             checkoutAuthText: this.checkoutAuthText,
-            statementDescriptor: this.statementDescriptor
+            statementDescriptor: this.statementDescriptor,
+            cardFieldSites: this.cardFieldSites
         };
     }
 
@@ -156,6 +157,13 @@ export class Merchant extends FluxType implements IMerchant {
      * this charge" chargebacks, so it is in serialize().
      */
     statementDescriptor: string;
+    /**
+     * The websites that may use this merchant's hosted card fields, commas or new lines between them
+     * (change ticket #335). Merchant-editable (Checkout tab), so it is in serialize(): a field that is
+     * not listed there is left out of the update without a word, and the portal says "Changes saved".
+     * "" = every website. Left out of a request unless it was set.
+     */
+    cardFieldSites?: string;
     protected objectType: string = "merchant";
 
     public constructor(merchant?: Partial<Merchant>) {

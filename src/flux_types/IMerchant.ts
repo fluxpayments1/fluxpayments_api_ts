@@ -64,4 +64,6 @@ export interface IMerchant {
     checkoutAuthText?: string;
     /** Cardholder-facing statement descriptor. Merchant-editable. */
     statementDescriptor?: string;
+    /** Websites that may use the hosted card fields; "" = every website. Merchant-editable. */
+    cardFieldSites?: string;
 }
