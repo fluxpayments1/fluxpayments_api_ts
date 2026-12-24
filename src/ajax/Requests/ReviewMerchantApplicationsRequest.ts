@@ -68,7 +68,11 @@ export interface ReviewMerchantApplicationsOpts {
  * (reviewMerchantApplications -> reviewMerchantApplicationsWeb).
  *
  * <p>action: "list" | "get" | "decide" | "approve" | "delete" | "packet" | "invite" | "resend" | "fees"
- * | "ssncode" | "ssnshow".
+ * | "ssncode" | "ssnshow" | "bankactivity" | "bankstatement" | "bankreconnect".
+ *
+ * <p>The three bank actions (change ticket #337) are for a bank account linked through Mastercard:
+ * its money in and out; start getting its newest statement (read the application again until
+ * `bank.link.statementsRunning` is false); email the business a link to sign in at its bank again.
  *
  * <p>Applications are by invitation only (2026-11-04): "invite" creates one for
  * {@code email} (or reuses the open one) and emails the link; "resend" emails

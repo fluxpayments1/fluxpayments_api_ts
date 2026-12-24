@@ -25,7 +25,7 @@ export interface MerchantApplicationSummary {
  *
  * <p>Deliberately loose. The server builds this map field by field precisely so
  * that nothing is serialized by reflection — the row carries an encrypted SSN,
- * an encrypted bank account number and a Plaid access token, none of which are
+ * and an encrypted bank account number, neither of which is
  * in here. Restating all forty-odd fields as a strict interface would only
  * drift from the server; the portal reads the keys it needs and the server
  * comment is the contract.
@@ -60,6 +60,21 @@ export interface ReviewMerchantApplicationsResult {
     inviteEmailSent?: boolean;
     /** On "ssncode" / "ssnshow" (change ticket #311). Undefined from an older backend. */
     ssnReveal?: SsnReveal;
+    /** On "bankactivity" (change ticket #337). Undefined from an older backend. */
+    bankActivity?: BankActivity;
+}
+
+/** Money in and out of the bank account a business linked, read at Mastercard when asked. */
+export interface BankActivity {
+    /** Newest first; `month` is "2026-12". Pending entries are not in the sums. */
+    months: { month: string; moneyIn: number; moneyOut: number; count: number }[];
+    /** The newest entries. A negative amount is money out. */
+    latest: { date: string; description: string; amount: number; pending: boolean }[];
+    total: number;
+    /** Entries that read like a returned payment or an overdraft. */
+    returnedItems: number;
+    /** There were more entries than Flux reads, so the sums are too low. */
+    incomplete: boolean;
 }
 
 /** One step of reading an owner's full Social Security number. Branch on `outcome`, never on `message`. */
@@ -121,6 +136,7 @@ export class ReviewMerchantApplicationsResponse extends ResponseBodyBase {
             confirmMessage: p.confirmMessage ?? null,
             inviteEmailSent: p.inviteEmailSent,
             ssnReveal: p.ssnReveal ?? undefined,
+            bankActivity: p.bankActivity ?? undefined,
         };
         return this;
     }
