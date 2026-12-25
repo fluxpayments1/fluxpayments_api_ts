@@ -860,13 +860,16 @@ Instance method (no `Functions` registration), endpoint string `manageVirtualTer
 
 ## `setMerchantLimits` (2026-12-14, change ticket #219 — root CLAUDE.md §10.80)
 
-- `Flux.setMerchantLimits(merchantId, dailyAuthLimit?, requestLimitMultiplier?)` → `setMerchantLimitsWeb`
+- `Flux.setMerchantLimits(merchantId, dailyAuthLimit?, requestLimitMultiplier?, personCheckAlways?)` → `setMerchantLimitsWeb`
   (endpoint string `setMerchantLimits`, no `Web`; instance method). Flux admins only, act-as targeted, so
   the portal wraps it in `runAsMerchant`. `SetMerchantLimitsRequest` sends only the keys that are set
   (daily 0 = the default, multiplier 1 = normal, 0 = no request limits); `SetMerchantLimitsResult` =
   `{ok, merchantId, dailyAuthLimit, effectiveDailyAuthLimit, requestLimitMultiplier}` (numbers or null).
 - `PartnerMerchantRow` gained optional `dailyAuthLimit`, `effectiveDailyAuthLimit`,
   `requestLimitMultiplier` (passed through, undefined from an older backend).
+- `personCheckAlways` (2026-12-25, change ticket #355): true = every new card of that business needs the
+  person check, false = only while it is being card-tested. The answer and `PartnerMerchantRow` carry it as
+  a plain boolean, false from an older backend, so a switch can tell that nothing was stored.
 - Needs the `dist_web/lib.js` rebuild + an `ng serve` restart.
 
 ## Card vault and record origin (2026-12-15, change ticket #225 — root CLAUDE.md §10.84)

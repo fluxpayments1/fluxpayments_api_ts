@@ -797,16 +797,18 @@ export class FluxComms<A extends SecurityHandler> {
      * (`setMerchantLimits` -> `setMerchantLimitsWeb`). Same act-as targeting as
      * `setMerchantAiEnabled`. Pass undefined for the limit you are not changing;
      * `dailyAuthLimit` 0 = back to the default, `requestLimitMultiplier` 1 = default, 0 = none.
+     * `personCheckAlways` (change ticket #355) true = every new card needs the person check, false =
+     * only while the business is being card-tested.
      *
      * GOTCHA: needs the dist_web/lib.js rebuild before the portal can call it. Feature-detect it.
      */
-    public async setMerchantLimits(merchantId: number, dailyAuthLimit?: number, requestLimitMultiplier?: number): Promise<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult> {
+    public async setMerchantLimits(merchantId: number, dailyAuthLimit?: number, requestLimitMultiplier?: number, personCheckAlways?: boolean): Promise<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult> {
         const { SetMerchantLimitsRequest } = await import("../ajax/Requests/SetMerchantLimitsRequest");
         const { SetMerchantLimitsResponse } = await import("../ajax/Responses/SetMerchantLimitsResponse");
         const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
         return CMMT.fetch<import("../ajax/Responses/SetMerchantLimitsResponse").SetMerchantLimitsResult, typeof SetMerchantLimitsRequest.prototype, typeof SetMerchantLimitsResponse.prototype>(
             SetMerchantLimitsRequest, SetMerchantLimitsResponse, "setMerchantLimits", "POST", isolatedHandle,
-            merchantId, dailyAuthLimit, requestLimitMultiplier
+            merchantId, dailyAuthLimit, requestLimitMultiplier, personCheckAlways
         );
     }
 
