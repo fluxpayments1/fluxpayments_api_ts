@@ -10,11 +10,14 @@ export interface SetMerchantLimitsResult {
     effectiveDailyAuthLimit: number | null;
     /** The stored request-budget multiplier; null = 1, 0 = no request budgets. */
     requestLimitMultiplier: number | null;
+    /** Whether every new card needs the person check (change ticket #355). An older backend = false. */
+    personCheckAlways: boolean;
 }
 
 export class SetMerchantLimitsResponse extends ResponseBodyBase {
     private result: SetMerchantLimitsResult = {
         ok: false, merchantId: null, dailyAuthLimit: null, effectiveDailyAuthLimit: null, requestLimitMultiplier: null,
+        personCheckAlways: false,
     };
 
     constructor() { super(); }
@@ -28,6 +31,7 @@ export class SetMerchantLimitsResponse extends ResponseBodyBase {
             dailyAuthLimit: num(p.dailyAuthLimit),
             effectiveDailyAuthLimit: num(p.effectiveDailyAuthLimit),
             requestLimitMultiplier: num(p.requestLimitMultiplier),
+            personCheckAlways: p.personCheckAlways === true,
         };
         return this;
     }

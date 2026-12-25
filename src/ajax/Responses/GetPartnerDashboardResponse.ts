@@ -35,6 +35,8 @@ export interface PartnerMerchantRow {
     dailyAuthLimit?: number | null;
     effectiveDailyAuthLimit?: number | null;
     requestLimitMultiplier?: number | null;
+    /** The person check on every new card (change ticket #355). Absent on an older backend = off. */
+    personCheckAlways: boolean;
 }
 
 export interface PartnerFeedRow {
@@ -129,7 +131,7 @@ export class GetPartnerDashboardResponse extends ResponseBodyBase {
             totalMerchantCount: p.totalMerchantCount || 0,
             newCustomerCount: p.newCustomerCount || 0,
             pendingAchCount: p.pendingAchCount || 0,
-            merchants: (p.merchants || []).map((r: any) => ({ ...r, aiEnabled: r?.aiEnabled !== false, threeDsEnabled: r?.threeDsEnabled === true, applePayEnabled: r?.applePayEnabled === true, googlePayEnabled: r?.googlePayEnabled === true, cryptoEnabled: r?.cryptoEnabled === true, cardImportEnabled: r?.cardImportEnabled === true, kycEnabled: r?.kycEnabled === true })),
+            merchants: (p.merchants || []).map((r: any) => ({ ...r, aiEnabled: r?.aiEnabled !== false, threeDsEnabled: r?.threeDsEnabled === true, applePayEnabled: r?.applePayEnabled === true, googlePayEnabled: r?.googlePayEnabled === true, cryptoEnabled: r?.cryptoEnabled === true, cardImportEnabled: r?.cardImportEnabled === true, kycEnabled: r?.kycEnabled === true, personCheckAlways: r?.personCheckAlways === true })),
             recentTransactions: p.recentTransactions || [],
             recentAuths: p.recentAuths || [],
             forthEvents: p.forthEvents || [],
