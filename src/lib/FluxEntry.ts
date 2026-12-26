@@ -279,9 +279,17 @@ function passkeysOffered(offer: SignInOffer): SignInOffer {
  * it from a click. Rejects with the browser's NotAllowedError when the person closed the prompt.
  */
 export async function fluxWebsiteSignInWithPasskey(offer: SignInOffer, password: string) {
+  return signInShowing(offer.publicKey, password, await fluxWebsiteShowPasskey(offer));
+}
+
+/**
+ * Only the browser's passkey prompt: what the passkey says to this offer, for a sign-in or for
+ * resetPassword. Call it from a click.
+ */
+export async function fluxWebsiteShowPasskey(offer: SignInOffer): Promise<SignInProof> {
   const { getPasskeyForSignIn } = await import("./WebAuthnBrowser");
-  const { publicKey, passkeyChallenge, passkeyRpId } = passkeysOffered(offer);
-  return signInShowing(publicKey, password, await getPasskeyForSignIn(passkeyChallenge, passkeyRpId));
+  const { passkeyChallenge, passkeyRpId } = passkeysOffered(offer);
+  return getPasskeyForSignIn(passkeyChallenge, passkeyRpId);
 }
 
 /** Signs in with the password and a backup code, or the token of a reset link, instead of a passkey. */
@@ -319,13 +327,19 @@ function passwordRequestHandshake(e: any): boolean {
  * Rejects with the server's refusal (reCAPTCHA rejected the request, or the link could not be
  * sent) or any other failure (another status, a network error), so the page can say no link went
  * out (2026-11-25; it used to resolve true for every failure).
+ *
+ * A login with a passkey gets the email only when `shown.proof` holds that passkey's answer to
+ * `shown.offer`, one of its backup codes, or the token of the link the owner makes for somebody who
+ * lost both (change ticket fluxpayments1/flux_container#362). The answer never says which it was.
  */
 export async function resetPassword(
   email: string,
-  token: string
+  token: string,
+  shown?: { offer: SignInOffer; proof?: SignInProof }
 ): Promise<boolean> {
   let fma = FluxTokenBackend.getFluxTokebBackendInstance();
-  let publicKey = await fma.getWebsitePublicKey(email);
+  if (shown?.proof) passkeysOffered(shown.offer);
+  let publicKey = shown?.offer?.publicKey ?? await fma.getWebsitePublicKey(email);
   let pubPrivKeyPair = await SecurityHandlerBase.generateRsaKeyPairBrowser();
 
   let handle = new WebsiteSecurityHandle(
@@ -337,6 +351,7 @@ export async function resetPassword(
 
   fma.securityHandle = handle;
 
+  if (shown?.proof) handle.proof = shown.proof;
   handle.resetPassword = true;
 
   try {
@@ -581,7 +596,7 @@ export async function fluxWebsiteOnPasskeyNeeded(
 
 /** "I lost my passkey": resolves alike for every address (FluxTokenBackend.askPasskeyHelp). */
 export async function fluxWebsiteAskPasskeyHelp(form: {
-  email: string; name?: string; phone?: string; message?: string; captchaToken: string;
+  email: string; name?: string; phone?: string; message?: string; passwordToo?: boolean; captchaToken: string;
 }): Promise<void> {
   await FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>().askPasskeyHelp(form);
 }

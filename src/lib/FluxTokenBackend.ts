@@ -114,7 +114,7 @@ export class FluxTokenBackend<T extends SecurityHandlerBase> extends FluxComms<T
      * "I lost my passkey" from the sign-in page. Resolves for every address; rejects only when
      * reCAPTCHA refused the form or it did not get through.
      */
-    public askPasskeyHelp(form: { email: string; name?: string; phone?: string; message?: string; captchaToken: string }): Promise<void> {
+    public askPasskeyHelp(form: { email: string; name?: string; phone?: string; message?: string; passwordToo?: boolean; captchaToken: string }): Promise<void> {
         return CMMT.fetch<any, WebAuthnRequest, WebAuthnResponse>(
             WebAuthnRequest,
             WebAuthnResponse,
