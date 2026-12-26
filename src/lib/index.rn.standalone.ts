@@ -45,6 +45,7 @@ import {
   fluxWebsiteDeletePasskey,
   fluxWebsiteSignInOffer,
   fluxWebsiteSignInWithPasskey,
+  fluxWebsiteShowPasskey,
   fluxWebsiteSignInWithProof,
   fluxWebsiteUsePasskey,
   fluxWebsitePasskeyState,
@@ -124,6 +125,7 @@ export const Functions = {
   // Sign-in with password and passkey together (change ticket #359). Same tree-shaking rule.
   fluxWebsiteSignInOffer,
   fluxWebsiteSignInWithPasskey,
+  fluxWebsiteShowPasskey,
   fluxWebsiteSignInWithProof,
   fluxWebsiteUsePasskey,
   fluxWebsitePasskeyState,

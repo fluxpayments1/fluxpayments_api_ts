@@ -24,6 +24,8 @@ export interface PasskeyHelpEntry {
     askedPhone?: string;
     askedMessage?: string;
     askedIp?: string;
+    /** They say the password is lost too (change ticket fluxpayments1/flux_container#362). */
+    askedPasswordToo?: boolean;
     loginEmail?: string;
     businesses?: PasskeyHelpBusiness[];
 }
