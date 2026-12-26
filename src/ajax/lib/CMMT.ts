@@ -310,6 +310,47 @@ export class CMMT {
     }
 
 
+    /**
+     * Asked when the server holds a request back for a passkey (change ticket
+     * fluxpayments1/flux_container#359): a 412 whose body names what it needs. The portal sets it
+     * (fluxWebsiteOnPasskeyNeeded) and resolves true once the person confirmed; then the request goes
+     * out once more. The server refuses before it does anything, so nothing happens twice.
+     */
+    public static passkeyHandler: ((held: { need: string; action?: string; message: string }) => Promise<boolean>) | null = null;
+
+    private static async askingForPasskey<R>(call: () => Promise<R>): Promise<R> {
+        try {
+            return await call();
+        } catch (e: any) {
+            if (!e?.passkey || !CMMT.passkeyHandler) throw e;
+            if (!(await CMMT.passkeyHandler({ need: e.passkey, action: e.action, message: e.message }))) throw e;
+            return call();
+        }
+    }
+
+    /**
+     * The error of a refused call. It keeps the HTTP status so a page can branch on it (e.g. 410 =
+     * expired payment link) instead of on the message text, and of a request held back for a
+     * passkey the sentence for the person instead of the JSON around it.
+     */
+    private static refusal(response: any): any {
+        const err: any = new Error(response.data);
+        err.status = response.status;
+        if (response.status === 412) {
+            try {
+                const held = JSON.parse(response.data);
+                if (held && typeof held.passkey === 'string') {
+                    err.message = held.message || 'Confirm with your passkey to continue.';
+                    err.passkey = held.passkey;
+                    err.action = held.action;
+                }
+            } catch {
+                // some other 412: as it came
+            }
+        }
+        return err;
+    }
+
     public static fetch<T, U extends RequestBody, V extends ResponseBody>(
         req: new () => U,
         res: new () => V,
@@ -318,11 +359,18 @@ export class CMMT {
         secHandle: SecurityHandler,
         ...arg: any
     ): Promise<T> {
-
-
-
         arg = cloneDeep(arg);
+        return CMMT.askingForPasskey(() => CMMT.fetchOnce<T, U, V>(req, res, url, mtd, secHandle, ...cloneDeep(arg)));
+    }
 
+    private static fetchOnce<T, U extends RequestBody, V extends ResponseBody>(
+        req: new () => U,
+        res: new () => V,
+        url: string,
+        mtd: string,
+        secHandle: SecurityHandler,
+        ...arg: any
+    ): Promise<T> {
         return new Promise<T>(async (resolve, reject) => {
             try {
                 let arh = new AjaxRequestHandle(req, res, secHandle);
@@ -361,11 +409,7 @@ export class CMMT {
                     let retVal = arh.response.setResponseJSON(decodedResponse);
                     resolve(retVal.getClientReturnValue());
                 } else {
-                    // Keep the HTTP status on the error so a page can branch on it
-                    // (e.g. 410 = expired payment link) instead of on the message text.
-                    const err: any = new Error(axiosResponse.data);
-                    err.status = axiosResponse.status;
-                    throw err;
+                    throw CMMT.refusal(axiosResponse);
                 }
             } catch (error) {
                 reject(error);
@@ -383,6 +427,18 @@ export class CMMT {
         ...arg: any
     ): Promise<W[]> {
         arg = cloneDeep(arg);
+        return CMMT.askingForPasskey(() => CMMT.fetchGenericOnce<U, V, W>(req, res, type, url, mtd, secHandle, ...cloneDeep(arg)));
+    }
+
+    private static fetchGenericOnce<U extends RequestBody, V extends ResponseBody, W extends IFlux>(
+        req: new () => U,
+        res: new (t?: any) => V,
+        type: new (fbo?: any) => W,
+        url: string,
+        mtd: string,
+        secHandle: SecurityHandler,
+        ...arg: any
+    ): Promise<W[]> {
         return new Promise<W[]>(async (resolve, reject) => {
             try {
                 let arh = new AjaxRequestHandle(req, res, secHandle, type);
@@ -423,11 +479,7 @@ export class CMMT {
                     let retVal = arh.response.setResponseJSON(decodedResponse);
                     resolve(retVal.getClientReturnValue());
                 } else {
-                    // Keep the HTTP status on the error so a page can branch on it
-                    // (e.g. 410 = expired payment link) instead of on the message text.
-                    const err: any = new Error(axiosResponse.data);
-                    err.status = axiosResponse.status;
-                    throw err;
+                    throw CMMT.refusal(axiosResponse);
                 }
             } catch (error) {
                 reject(error);

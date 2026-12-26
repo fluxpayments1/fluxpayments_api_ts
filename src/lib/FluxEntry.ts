@@ -149,7 +149,8 @@ export async function fluxSocketBrowserSessionBased(
   return fm;
 }
 
-import { WebsiteSecurityHandle } from "../ajax/security/WebsiteSecurityHandle";
+import { SignInProof, WebsiteSecurityHandle } from "../ajax/security/WebsiteSecurityHandle";
+import { SignInOffer } from "../ajax/Responses/SignInResponses";
 import {
   ReactNativeSecurityHandle,
   RequestType,
@@ -195,18 +196,20 @@ import { AuthCache } from "../ajax/security/AuthCache";
 export async function fluxWebsiteSignInAuthorization(
   email,
   password,
-  token?: string
+  token?: string,
+  offer?: SignInOffer
 ) {
   // Clear any existing cached auth for fresh sign-in
   AuthCache.clearCache();
-  
+
   return new Promise<FluxTokenBackend<WebsiteSecurityHandle>>(
     async (resolve, reject) => {
       try {
         let fma =
           FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>();
 
-        let publicKey = await fma.getWebsitePublicKey(email);
+        // A page that already asked for the offer hands it over, so an address is looked up once.
+        let publicKey = offer?.publicKey ?? await fma.getWebsitePublicKey(email);
 
         password = SecurityHandlerBase.sha256(password, publicKey);
 
@@ -233,6 +236,62 @@ export async function fluxWebsiteSignInAuthorization(
       }
     }
   );
+}
+
+/**
+ * What a sign-in with this address starts from (change ticket fluxpayments1/flux_container#359):
+ * its public key, what a passkey has to sign, and whether everybody signs in with a passkey.
+ */
+export async function fluxWebsiteSignInOffer(email: string): Promise<SignInOffer> {
+  return FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>().getSignInOffer(email);
+}
+
+/** One request with the password and what stands beside it. No emailed code follows when `signIn.signedIn`. */
+async function signInShowing(publicKey: string, password: string, proof: SignInProof, token?: string) {
+  AuthCache.clearCache();
+  const fma = FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>();
+  const handle = new WebsiteSecurityHandle(
+    publicKey,
+    SecurityHandlerBase.sha256(password, publicKey),
+    await SecurityHandlerBase.generateRsaKeyPairBrowser(),
+    token
+  );
+  handle.proof = proof;
+  fma.securityHandle = handle;
+  const result = await fma.authorizeWebsiteUser();
+  // The answer's header carried the second check of a completed sign-in; the handle stored it.
+  if (result.signedIn) SessionStorage.set2FAPresent();
+  fma.isAuthenticated = true;
+  return fma;
+}
+
+/** The server refuses unknown fields from before #359, so a proof is only ever sent where one was offered. */
+function passkeysOffered(offer: SignInOffer): SignInOffer {
+  if (!offer?.passkeyChallenge) {
+    throw Object.assign(new Error("Passkey sign-in is not available right now."), { passkey: "unavailable" });
+  }
+  return offer;
+}
+
+/**
+ * Signs in with email, password and passkey together: the browser asks for the passkey first, then
+ * everything goes to the server in one request, without reCAPTCHA and without an emailed code. Call
+ * it from a click. Rejects with the browser's NotAllowedError when the person closed the prompt.
+ */
+export async function fluxWebsiteSignInWithPasskey(offer: SignInOffer, password: string) {
+  const { getPasskeyForSignIn } = await import("./WebAuthnBrowser");
+  const { publicKey, passkeyChallenge, passkeyRpId } = passkeysOffered(offer);
+  return signInShowing(publicKey, password, await getPasskeyForSignIn(passkeyChallenge, passkeyRpId));
+}
+
+/** Signs in with the password and a backup code, or the token of a reset link, instead of a passkey. */
+export async function fluxWebsiteSignInWithProof(
+  offer: SignInOffer,
+  password: string,
+  token: string,
+  proof: { backupCode?: string; resetToken?: string }
+) {
+  return signInShowing(passkeysOffered(offer).publicKey, password, proof, token);
 }
 
 /**
@@ -377,43 +436,45 @@ export async function fluxWebsite2fa(number: string, token: string) {
  * completes 2FA with the secret the server issues on a valid assertion.
  */
 export async function fluxWebsitePasskey2fa(token: string) {
+  const fma =
+    FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>();
+  (fma.securityHandle as WebsiteSecurityHandle).token = token;
+  return showPasskey(fma);
+}
+
+async function showPasskey(fma: FluxTokenBackend<WebsiteSecurityHandle>) {
   const { getPasskeyAssertion } = await import("./WebAuthnBrowser");
-  return new Promise<FluxTokenBackend<WebsiteSecurityHandle>>(
-    async (resolve, reject) => {
-      try {
-        const fma =
-          FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>();
-        const handle: WebsiteSecurityHandle =
-          fma.securityHandle as WebsiteSecurityHandle;
-        handle.token = token;
+  const handle = fma.securityHandle as WebsiteSecurityHandle;
 
-        // 1. Fetch assertion options (pre-2FA, password-level).
-        const optionsJson = await fma.webauthnAssertionOptions();
-        // 2. Run navigator.credentials.get() in the browser.
-        const assertion = await getPasskeyAssertion(optionsJson);
-        // 3. Verify server-side -> receive the 2FA secret.
-        const secret = await fma.webauthnAssertionVerify(
-          assertion.credentialId,
-          assertion.authenticatorData,
-          assertion.clientDataJSON,
-          assertion.signature,
-          assertion.userHandle
-        );
-
-        // 4. Complete sign-in with the secret, identical to the emailed-code path.
-        handle.twoFa = secret;
-        await fma.authorizeWebsiteUser();
-
-        SessionStorage.set2FAPresent();
-        fma.isAuthenticated = true;
-        AuthCache.clearCache();
-
-        resolve(fma);
-      } catch (e) {
-        reject(e);
-      }
-    }
+  // 1. Fetch assertion options (password-level).
+  const optionsJson = await fma.webauthnAssertionOptions();
+  // 2. Run navigator.credentials.get() in the browser.
+  const assertion = await getPasskeyAssertion(optionsJson);
+  // 3. Verify server-side -> receive the 2FA secret.
+  const secret = await fma.webauthnAssertionVerify(
+    assertion.credentialId,
+    assertion.authenticatorData,
+    assertion.clientDataJSON,
+    assertion.signature,
+    assertion.userHandle
   );
+
+  // 4. Complete sign-in with the secret, identical to the emailed-code path.
+  handle.twoFa = secret;
+  await fma.authorizeWebsiteUser();
+
+  SessionStorage.set2FAPresent();
+  fma.isAuthenticated = true;
+  AuthCache.clearCache();
+  return fma;
+}
+
+/**
+ * The set-up page's "Use your passkey", for a login that already has one: works on the stored
+ * session, so a reload in between changes nothing.
+ */
+export async function fluxWebsiteUsePasskey() {
+  return showPasskey(await fluxWebsiteCookieAuthorization());
 }
 
 /** True if this browser can do passkeys (WebAuthn) at all. */
@@ -475,6 +536,54 @@ export async function fluxWebsiteListPasskeys() {
 export async function fluxWebsiteDeletePasskey(credentialDbId: number) {
   const fma = await fluxWebsiteCookieAuthorization();
   return fma.deleteWebauthnCredential(credentialDbId);
+}
+
+/** The login's passkeys and what it still has to do: passkeyRequired, setUpNeeded, replacing, backupCodesLeft. */
+export async function fluxWebsitePasskeyState() {
+  return (await fluxWebsiteCookieAuthorization()).getPasskeyState();
+}
+
+/** New backup codes in place of the old ones; the only moment they can be read. */
+export async function fluxWebsiteNewBackupCodes(): Promise<string[]> {
+  return (await fluxWebsiteCookieAuthorization()).createBackupCodes();
+}
+
+/** The options for confirming `action` with a passkey, or null when the login has none. */
+export async function fluxWebsiteConfirmOptions(action: string): Promise<string | null> {
+  const fma = await fluxWebsiteCookieAuthorization();
+  return (await fma.confirmWithPasskey(action)).optionsJson || null;
+}
+
+/** Runs the browser's prompt and confirms `action` for a few minutes. Call it from a click. */
+export async function fluxWebsiteConfirmWithPasskey(action: string, optionsJson: string): Promise<boolean> {
+  const { getPasskeyAssertion } = await import("./WebAuthnBrowser");
+  const answer = await getPasskeyAssertion(optionsJson);
+  const fma = await fluxWebsiteCookieAuthorization();
+  return !!(await fma.confirmWithPasskey(action, answer)).confirmed;
+}
+
+/** The same with a backup code, which is used up by it. */
+export async function fluxWebsiteConfirmWithBackupCode(action: string, backupCode: string): Promise<boolean> {
+  const fma = await fluxWebsiteCookieAuthorization();
+  return !!(await fma.confirmWithPasskey(action, { backupCode })).confirmed;
+}
+
+/**
+ * What the page does when the server holds a request back for a passkey: `need` is "set_up",
+ * "confirm" (with the action) or "rest". Resolve true to send the held request once more.
+ */
+export async function fluxWebsiteOnPasskeyNeeded(
+  handler: (held: { need: string; action?: string; message: string }) => Promise<boolean>
+): Promise<void> {
+  const { CMMT } = await import("../ajax/lib/CMMT");
+  CMMT.passkeyHandler = handler;
+}
+
+/** "I lost my passkey": resolves alike for every address (FluxTokenBackend.askPasskeyHelp). */
+export async function fluxWebsiteAskPasskeyHelp(form: {
+  email: string; name?: string; phone?: string; message?: string; captchaToken: string;
+}): Promise<void> {
+  await FluxTokenBackend.getFluxTokebBackendInstance<WebsiteSecurityHandle>().askPasskeyHelp(form);
 }
 
 export async function fluxWebsiteSignUp(

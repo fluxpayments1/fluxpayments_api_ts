@@ -4,6 +4,20 @@ import { AxiosHeaders } from "axios";
 import Cookies from 'js-cookie'
 import { SessionStorage } from './SessionStorage';
 
+/**
+ * What a sign-in shows besides the password (change ticket fluxpayments1/flux_container#359): a
+ * passkey's answer, a backup code, or the token of the link a lost passkey is replaced with.
+ */
+export interface SignInProof {
+    credentialId?: string;
+    authenticatorData?: string;
+    clientDataJSON?: string;
+    signature?: string;
+    userHandle?: string | null;
+    backupCode?: string;
+    resetToken?: string;
+}
+
 class JWTAuthHeader {
     private generatedAESEncryptionKey: string;
     private generatedNonce: string;
@@ -157,6 +171,7 @@ export class WebsiteSecurityHandle extends SecurityHandlerBase {
     private _signUpPassword;
     _isSignUpAndSetPasswordRequest: boolean = false;
     private _token: string;
+    private _proof: SignInProof;
     constructor(pk: string, pw: string, rsaKeyPair: {
         publicKey: string,
         privateKey: string
@@ -211,6 +226,11 @@ export class WebsiteSecurityHandle extends SecurityHandlerBase {
 
     set token(t: string) {
         this._token = t;
+    }
+
+    /** What the next request shows besides the password. Only for a server that offered a passkey challenge. */
+    set proof(p: SignInProof) {
+        this._proof = p;
     }
 
     /**
@@ -308,7 +328,9 @@ export class WebsiteSecurityHandle extends SecurityHandlerBase {
         this._authToken.setGeneratedNonce(SecurityHandlerBase.generateNonce())
         this._authToken.setEncryptionKey(this._serverEncryptionKey);
 
-        let authHeaderStr = JSON.stringify(this._authToken);
+        // A sign-in's passkey answer, backup code or reset link goes along once and is never stored.
+        let authHeaderStr = JSON.stringify(this._proof ? { ...this._authToken, proof: this._proof } : this._authToken);
+        delete this._proof
         let xAes = SecurityHandlerBase.genAesKey()
         let xNonce = SecurityHandlerBase.generateNonce();
 

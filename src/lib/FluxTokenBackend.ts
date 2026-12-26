@@ -10,6 +10,9 @@ import { MerchantAccessCredentials } from "../flux_types/MerchantAccessCredentia
 import { GetMacRequest } from "../ajax/Requests/GetMacRequest";
 import { GenericGetterResponse } from '../ajax/Responses/GenericGetterResponse'
 import { GenAuthReq } from "../ajax/Requests/GenAuthReq";
+import { WebAuthnRequest } from "../ajax/Requests/WebAuthnRequest";
+import { WebAuthnResponse } from "../ajax/Responses/WebAuthnResponse";
+import { SignInOffer, SignInOfferResponse, SignInResult, SignInResultResponse } from "../ajax/Responses/SignInResponses";
 import { SendConfirmationEmailRequest } from "../../src/ajax/Requests/SendConfirmationEmailRequest";
 import { CancelSubscriptionRequest, ConfirmEmailCodeRequest, RemovePaymentMethodRequest, UpdatePaymentMethodSubscriptionRequest } from "../../src/ajax/Requests";
 import { CancelSubscriptionResponse, ConfirmEmailCodeResponse, RemovePaymentMethodResponse, UpdatePaymentMethodSubscriptionResponse } from "../../src/ajax/Responses";
@@ -92,6 +95,36 @@ export class FluxTokenBackend<T extends SecurityHandlerBase> extends FluxComms<T
         );
     }
 
+    /**
+     * The same lookup with everything a sign-in starts from: the address's public key and what a
+     * passkey has to sign (change ticket fluxpayments1/flux_container#359).
+     */
+    public getSignInOffer(email: string): Promise<SignInOffer> {
+        return CMMT.fetch<SignInOffer, GenAuthReq, SignInOfferResponse>(
+            GenAuthReq,
+            SignInOfferResponse,
+            "getPublicKeyFromEmail",
+            "POST",
+            new GenAuthDataSecurityHandle(),
+            email
+        );
+    }
+
+    /**
+     * "I lost my passkey" from the sign-in page. Resolves for every address; rejects only when
+     * reCAPTCHA refused the form or it did not get through.
+     */
+    public askPasskeyHelp(form: { email: string; name?: string; phone?: string; message?: string; captchaToken: string }): Promise<void> {
+        return CMMT.fetch<any, WebAuthnRequest, WebAuthnResponse>(
+            WebAuthnRequest,
+            WebAuthnResponse,
+            "requestPasskeyHelp",
+            "POST",
+            new GenAuthDataSecurityHandle(),
+            form
+        );
+    }
+
     public async getMacs(query: MerchantAccessCredentialsQuery): Promise<MerchantAccessCredentials[]> {
         return CMMT.fetchGeneric<GetMacRequest, GenericGetterResponse<MerchantAccessCredentials>, MerchantAccessCredentials>(
             GetMacRequest,
@@ -120,14 +153,18 @@ export class FluxTokenBackend<T extends SecurityHandlerBase> extends FluxComms<T
         );
     }
 
-    public authorizeWebsiteUser(): Promise<void> {
-        return CMMT.fetch<void, GenAuthReq, GenAuthRes>(
+    /** What the server said when this session was last checked. */
+    public signIn: SignInResult = { signedIn: false, passkeySetUpNeeded: false };
+
+    public async authorizeWebsiteUser(): Promise<SignInResult> {
+        this.signIn = await CMMT.fetch<SignInResult, GenAuthReq, SignInResultResponse>(
             GenAuthReq,
-            GenAuthRes,
+            SignInResultResponse,
             "authorizeWebsiteUser",
             "POST",
             this._securityHandle
         );
+        return this.signIn;
     }
 
     public signUp(): Promise<void> {

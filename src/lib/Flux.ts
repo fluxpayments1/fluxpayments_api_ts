@@ -1621,16 +1621,57 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     /** Enroll step 2: verify the attestation and persist the credential. */
-    public async webauthnRegisterVerify(attestationObject: string, clientDataJSON: string, label?: string): Promise<{ credentialId?: string; label?: string }> {
+    public async webauthnRegisterVerify(attestationObject: string, clientDataJSON: string, label?: string): Promise<{ credentialId?: string; label?: string; backupCodes?: string[] }> {
         const r = await this.webauthnCall("webauthnRegisterVerify", { attestationObject, clientDataJSON, label });
         if (!r || (r.status && r.status !== 200) || r.errorMsg) throw new Error(r?.errorMsg || "Could not save the passkey");
-        return { credentialId: r.createdCredentialId, label: r.createdLabel };
+        return { credentialId: r.createdCredentialId, label: r.createdLabel, backupCodes: r.backupCodes };
     }
 
     /** The current user's registered passkeys (safe metadata for the manage screen). */
     public async getWebauthnCredentials(): Promise<import("../ajax/Responses/WebAuthnResponse").WebAuthnCredentialInfo[]> {
         const r = await this.webauthnCall("getWebauthnCredentials");
         return r?.credentials || [];
+    }
+
+    /** The same with what the login has to do: passkeyRequired, setUpNeeded, replacing, backupCodesLeft (#359). */
+    public getPasskeyState(): Promise<import("../ajax/Responses/WebAuthnResponse").WebAuthnResult> {
+        return this.webauthnCall("getWebauthnCredentials");
+    }
+
+    /** New backup codes in place of the old ones. They can be read only here, once. */
+    public async createBackupCodes(): Promise<string[]> {
+        const r = await this.webauthnCall("createBackupCodes");
+        if (!r?.backupCodes?.length) throw new Error(r?.errorMsg || "Could not make new backup codes");
+        return r.backupCodes;
+    }
+
+    /**
+     * "Confirm it's you" before an action the server names in a refusal (CMMT.passkeyHandler).
+     * Without an answer it resolves to the options for navigator.credentials.get(), which are
+     * missing when the login has no passkey; with a passkey's answer or a backup code, to
+     * confirmed: true.
+     */
+    public confirmWithPasskey(action: string, answer?: object): Promise<import("../ajax/Responses/WebAuthnResponse").WebAuthnResult> {
+        return this.webauthnCall("confirmWithPasskey", { ...(answer || {}), action });
+    }
+
+    private async passkeyHelpCall(endpoint: string, data?: any): Promise<import("../ajax/Responses/PasskeyHelpResponse").PasskeyHelpEntry[]> {
+        const { WebAuthnRequest } = await import("../ajax/Requests/WebAuthnRequest");
+        const { PasskeyHelpResponse } = await import("../ajax/Responses/PasskeyHelpResponse");
+        const isolatedHandle = (this._securityHandle as any).clone ? (this._securityHandle as any).clone() : this._securityHandle;
+        return CMMT.fetch<import("../ajax/Responses/PasskeyHelpResponse").PasskeyHelpEntry[], typeof WebAuthnRequest.prototype, typeof PasskeyHelpResponse.prototype>(
+            WebAuthnRequest, PasskeyHelpResponse, endpoint, "POST", isolatedHandle, data || {}
+        );
+    }
+
+    /** Flux administrators only: the "I lost my passkey" forms that wait, then the passkeys replaced lately. */
+    public getPasskeyHelpRequests(): Promise<import("../ajax/Responses/PasskeyHelpResponse").PasskeyHelpEntry[]> {
+        return this.passkeyHelpCall("getPasskeyHelpRequests");
+    }
+
+    /** Flux administrators only: take a form off the list. Resolves to the new list. */
+    public dismissPasskeyHelpRequest(requestId: number): Promise<import("../ajax/Responses/PasskeyHelpResponse").PasskeyHelpEntry[]> {
+        return this.passkeyHelpCall("decidePasskeyHelpRequest", { requestId });
     }
 
     /** Remove one of the current user's passkeys. */

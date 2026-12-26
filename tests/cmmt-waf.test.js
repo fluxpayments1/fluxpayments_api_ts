@@ -212,6 +212,44 @@ scenario('websocket without the loader (or an older one): fails as before, one t
   assert(r.error && b.opened.length === 1, `tries: ${b.opened.length}`);
 });
 
+// ---- a request the server holds back for a passkey (change ticket fluxpayments1/flux_container#359)
+const held = (need, action) => ({ status: 412, headers: {}, data: JSON.stringify({ passkey: need, action, message: 'Confirm with your passkey to continue.' }) });
+
+scenario('held for a passkey: the page confirms and the same call goes out exactly once more', ['stub', 'none'], async (l) => {
+  for (const make of ['call', 'callGeneric']) {
+    const b = browser(l, { answers: [held('confirm', 'TRANSFERS'), ok('done')] });
+    const asked = [];
+    b.CMMT.passkeyHandler = async (h) => { asked.push(h); return true; };
+    const r = await b[make]();
+    assert(r === 'done' && b.sent.length === 2 && b.sent[1].data === b.sent[0].data && b.sent[1].url === b.sent[0].url, `${make}: ${r}, sent ${b.sent.length}`);
+    assert(asked.length === 1 && asked[0].need === 'confirm' && asked[0].action === 'TRANSFERS', JSON.stringify(asked));
+  }
+});
+
+scenario('held for a passkey: not confirmed, no page to ask, or held again: the sentence comes back, no further try', ['stub'], async (l) => {
+  for (const [handler, answers, tries] of [
+    [async () => false, [held('confirm', 'TRANSFERS'), ok()], 1],
+    [null, [held('confirm', 'TRANSFERS'), ok()], 1],
+    [async () => true, [held('confirm', 'TRANSFERS'), held('rest', 'TRANSFERS'), ok()], 2],
+  ]) {
+    const b = browser(l, { answers });
+    b.CMMT.passkeyHandler = handler;
+    const r = await outcome(b.call());
+    assert(r.error && r.error.status === 412 && r.error.message === 'Confirm with your passkey to continue.', `error: ${r.error && r.error.message}`);
+    assert(b.sent.length === tries, `tries: ${b.sent.length}`);
+  }
+});
+
+scenario('any other refusal never asks for a passkey', ['stub'], async (l) => {
+  for (const a of [answer(412), { status: 412, headers: {}, data: '{"error":"x"}' }, { status: 401, headers: {}, data: held('confirm').data }, answer(500)]) {
+    const b = browser(l, { answers: [a, ok()] });
+    let asked = 0;
+    b.CMMT.passkeyHandler = async () => { asked++; return true; };
+    const r = await outcome(b.call());
+    assert(r.error && r.error.message === a.data && b.sent.length === 1 && asked === 0, `${a.status}: asked ${asked}, sent ${b.sent.length}`);
+  }
+});
+
 (async () => {
   const haveReal = fs.existsSync(LOADER);
   let failed = 0, skipped = 0, ran = 0;
