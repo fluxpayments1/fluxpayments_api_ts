@@ -60,6 +60,14 @@ export async function createPasskey(optionsJson: string): Promise<PasskeyRegistr
     };
 }
 
+/**
+ * The passkey of a sign-in, before anybody is known: the device lists the passkeys it holds for
+ * Flux and checks the person (face, fingerprint or PIN).
+ */
+export function getPasskeyForSignIn(challenge: string, rpId?: string): Promise<PasskeyAssertion> {
+    return getPasskeyAssertion(JSON.stringify({ challenge, rpId, userVerification: "required", timeout: 180000 }));
+}
+
 /** navigator.credentials.get() from the server's assertion options JSON. */
 export async function getPasskeyAssertion(optionsJson: string): Promise<PasskeyAssertion> {
     const o: any = JSON.parse(optionsJson);

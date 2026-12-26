@@ -59,7 +59,22 @@ const api = await fluxWebsitePasskey2fa(recaptcha);  // complete sign-in with a 
 await fluxWebsiteRegisterPasskey(label);             // enroll (runs navigator.credentials.create)
 await fluxWebsiteListPasskeys();                      // manage list (safe metadata)
 await fluxWebsiteDeletePasskey(credentialDbId);      // remove one
+
+// Email, password and passkey together (change ticket #359, root CLAUDE.md §10.99)
+const offer = await fluxWebsiteSignInOffer(email);           // the public key + this sign-in's challenge, for any address
+const api = await fluxWebsiteSignInWithPasskey(offer, password);
+const api = await fluxWebsiteSignInWithProof(offer, password, recaptcha, { backupCode }); // or { resetToken }
+api.fma.signIn;                                              // { signedIn, passkeySetUpNeeded }
+fluxWebsiteOnPasskeyNeeded(async (need) => boolean);         // the server answered 412: true = done, send it again
+await fluxWebsitePasskeyState();                             // passkeys, passkeyRequired, backupCodesLeft, restsUntil
+const options = await fluxWebsiteConfirmOptions(action);     // null = no passkey: fluxWebsiteConfirmWithBackupCode(action, code)
+await fluxWebsiteConfirmWithPasskey(action, options);        // from a click (Safari)
+await fluxWebsiteUsePasskey();                               // an older passkey, in the set-up session
+await fluxWebsiteNewBackupCodes();
+await fluxWebsiteAskPasskeyHelp({ email, name, phone, message, captchaToken });
 ```
+
+**A new function must also go on the `Functions` list in `src/lib/index.rn.standalone.ts`.** The type file shows every export; only the ones on that list exist at runtime (the first try-out build of #359 lacked eleven of them).
 
 ## FluxType — Base Class Pattern
 

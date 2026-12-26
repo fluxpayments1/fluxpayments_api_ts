@@ -43,6 +43,17 @@ import {
   fluxWebsiteRegisterPasskey,
   fluxWebsiteListPasskeys,
   fluxWebsiteDeletePasskey,
+  fluxWebsiteSignInOffer,
+  fluxWebsiteSignInWithPasskey,
+  fluxWebsiteSignInWithProof,
+  fluxWebsiteUsePasskey,
+  fluxWebsitePasskeyState,
+  fluxWebsiteNewBackupCodes,
+  fluxWebsiteConfirmOptions,
+  fluxWebsiteConfirmWithPasskey,
+  fluxWebsiteConfirmWithBackupCode,
+  fluxWebsiteOnPasskeyNeeded,
+  fluxWebsiteAskPasskeyHelp,
   resetPassword,
   fluxWebsiteSignUp,
   fluxSocketBrowser,
@@ -110,6 +121,18 @@ export const Functions = {
   // Portal sign-out (2026-12-06, change ticket #127): ends the session on the server, then
   // clears the browser. Same tree-shaking rule as setActAsMerchant above.
   fluxWebsiteLogout,
+  // Sign-in with password and passkey together (change ticket #359). Same tree-shaking rule.
+  fluxWebsiteSignInOffer,
+  fluxWebsiteSignInWithPasskey,
+  fluxWebsiteSignInWithProof,
+  fluxWebsiteUsePasskey,
+  fluxWebsitePasskeyState,
+  fluxWebsiteNewBackupCodes,
+  fluxWebsiteConfirmOptions,
+  fluxWebsiteConfirmWithPasskey,
+  fluxWebsiteConfirmWithBackupCode,
+  fluxWebsiteOnPasskeyNeeded,
+  fluxWebsiteAskPasskeyHelp,
   Subscription,
 };
 
