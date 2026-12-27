@@ -28,6 +28,8 @@ export abstract class RequestBodyBase implements RequestBody {
     protected serializeRecursively(object) {
         if (object === "") return ""
         if (typeof object === "boolean") return object
+        // 0 is a value ("no shipping fee", "remove the tax rate"); left out, the server keeps the old one (#365)
+        if (object === 0) return object
         if (!object) return;
         if (object.serialize && !Array.isArray(object)) {
             // If the object itself is a FluxType, serialize it

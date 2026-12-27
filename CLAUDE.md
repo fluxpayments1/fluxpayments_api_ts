@@ -941,3 +941,11 @@ Two instance methods (portal only; endpoint strings without `Web`; no `Functions
 - Portal only (website session); an API key cannot call either. The key's own `GET /v2/api-key` is an HTTP
   route, not an SDK method.
 - Source only: `dist_web/lib.js` is not rebuilt here (the pipeline builds it). Checked with `tsc --noEmit`.
+
+## A number 0 is sent (2026-12-26, change ticket #365 — root CLAUDE.md §10.101)
+
+`RequestBodyBase.serializeRecursively` dropped every falsy value but `""` and `false`, so a shipping fee, tax
+rate, trial or stock set to 0 never reached the server, which kept the old value. A 0 is sent now; `null`,
+`undefined` and `NaN` still are not. A caller that uses 0 for "not set" has to leave it out itself, as
+`PaymentLink.serialize` does with `minutesToExpire` (0 would close the link a minute after it was made).
+Pinned by `tests/zero-values.test.js`. The portal's guards for this are in its own commit: release both together.

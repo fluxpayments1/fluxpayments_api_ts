@@ -95,7 +95,8 @@ export class PaymentLink extends FluxType implements IPaymentLink {
             redirectUrl: this.redirectUrl,
             oneTimeUse: this.oneTimeUse,
             isReusable: this.isReusable,
-            minutesToExpire: this.minutesToExpire,
+            // 0 stays unsent: the server would close the link a minute after it was made (#365)
+            minutesToExpire: this.minutesToExpire || undefined,
             isInvoice: this.isInvoice,
             cancelOnFailedAutoCharge: this.cancelOnFailedAutoCharge,
             isCardCapture: this.isCardCapture,
