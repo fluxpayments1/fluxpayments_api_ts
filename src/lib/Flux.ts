@@ -2083,6 +2083,8 @@ export class FluxComms<A extends SecurityHandler> {
     }
 
     public async getInvoicePreviewHtml(params: {
+        /** The saved link this is a preview of: its card price is that link's own (change ticket #371). Leave it out for one that is about to be made. */
+        paymentLinkId?: number;
         paymentLinkName?: string;
         customerName?: string;
         customerEmail?: string;
