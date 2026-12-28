@@ -26,6 +26,8 @@ export interface PasskeyHelpEntry {
     askedIp?: string;
     /** They say the password is lost too (change ticket fluxpayments1/flux_container#362). */
     askedPasswordToo?: boolean;
+    /** The login has no passkey yet: it needs no link, it sets one up by signing in (#378). */
+    noPasskey?: boolean;
     loginEmail?: string;
     businesses?: PasskeyHelpBusiness[];
 }
