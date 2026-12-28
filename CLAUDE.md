@@ -949,3 +949,10 @@ rate, trial or stock set to 0 never reached the server, which kept the old value
 `undefined` and `NaN` still are not. A caller that uses 0 for "not set" has to leave it out itself, as
 `PaymentLink.serialize` does with `minutesToExpire` (0 would close the link a minute after it was made).
 Pinned by `tests/zero-values.test.js`. The portal's guards for this are in its own commit: release both together.
+
+## The preview of a saved invoice (2026-12-27, change ticket #371 — root CLAUDE.md §10.104)
+
+`InvoicePreviewParams.paymentLinkId` (and `Flux.getInvoicePreviewHtml`'s parameter): the saved link this is a preview
+of. The server draws its card price as that link has it: one from before the sales tax on the card fee keeps its
+price. Leave it out for an invoice that is about to be made. It goes into the body by name in `getRequestAsString`, so
+a new preview field has to be added there too. Source only: `dist_web/lib.js` is not rebuilt here.

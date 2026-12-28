@@ -16,6 +16,8 @@ export interface InvoicePreviewProduct {
 }
 
 export interface InvoicePreviewParams {
+    /** The saved link this is a preview of: its card price is that link's own (change ticket #371). Leave it out for one that is about to be made. */
+    paymentLinkId?: number;
     paymentLinkName?: string;
     customerName?: string;
     customerEmail?: string;
@@ -55,6 +57,7 @@ export class InvoicePreviewRequest extends RequestBodyBase {
 
     public getRequestAsString(): string {
         return JSON.stringify({
+            paymentLinkId: this.params?.paymentLinkId,
             paymentLinkName: this.params?.paymentLinkName,
             customerName: this.params?.customerName,
             customerEmail: this.params?.customerEmail,
